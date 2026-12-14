@@ -1,41 +1,35 @@
-import {
-  chatWithOpenRouter,
-  OpenRouterError,
-  type ChatMessageInput,
-  type SupportedLangCode,
-} from "../server/openrouter";
-import { readJsonBody, sendJson, type ApiRequest, type ApiResponse } from "./_http";
+import { chatWithOpenRouter, OpenRouterError } from "./_openrouter.mjs";
+import { readJsonBody, sendJson } from "./_http.mjs";
 
-const VALID_LANGUAGES = new Set<SupportedLangCode>(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
+const VALID_LANGUAGES = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
 const MAX_CHAT_MESSAGES = 24;
 const MAX_CHAT_MESSAGE_LENGTH = 4000;
 
-export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed." });
-    return;
-  }
-
+export default async function handler(req, res) {
   try {
+    if (req.method !== "POST") {
+      sendJson(res, 405, { error: "Method not allowed." });
+      return;
+    }
+
     const body = await readJsonBody(req);
     const rawMessages = Array.isArray(body.messages) ? body.messages : [];
-    const language = (body.language as SupportedLangCode | "auto") || "auto";
+    const language = body.language || "auto";
 
     if (language !== "auto" && !VALID_LANGUAGES.has(language)) {
       sendJson(res, 400, { error: "Unsupported reply language.", code: "INVALID_LANGUAGE" });
       return;
     }
 
-    const messages: ChatMessageInput[] = rawMessages
+    const messages = rawMessages
       .slice(-MAX_CHAT_MESSAGES)
       .filter(
-        (item): item is { role: "user" | "assistant"; content: string } =>
+        (item) =>
           Boolean(item) &&
           typeof item === "object" &&
-          ((item as { role?: unknown }).role === "user" ||
-            (item as { role?: unknown }).role === "assistant") &&
-          typeof (item as { content?: unknown }).content === "string" &&
-          (item as { content: string }).content.trim().length > 0
+          (item.role === "user" || item.role === "assistant") &&
+          typeof item.content === "string" &&
+          item.content.trim().length > 0
       )
       .map((item) => ({
         role: item.role,
@@ -55,6 +49,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
     console.error("Vercel chat route error:", err);
-    sendJson(res, 500, { error: "An unexpected error occurred during chat.", code: "INTERNAL_ERROR" });
+    sendJson(res, 500, {
+      error: err instanceof Error ? err.message : "An unexpected error occurred during chat.",
+      code: "INTERNAL_ERROR",
+    });
   }
 }

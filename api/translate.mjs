@@ -1,27 +1,22 @@
-import {
-  OpenRouterError,
-  translateWithOpenRouter,
-  type SupportedLangCode,
-  type TranslationTone,
-} from "../server/openrouter";
-import { readJsonBody, sendJson, type ApiRequest, type ApiResponse } from "./_http";
+import { OpenRouterError, translateWithOpenRouter } from "./_openrouter.mjs";
+import { readJsonBody, sendJson } from "./_http.mjs";
 
-const VALID_LANGUAGES = new Set<SupportedLangCode>(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
-const VALID_TONES = new Set<TranslationTone>(["natural", "formal", "casual"]);
+const VALID_LANGUAGES = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
+const VALID_TONES = new Set(["natural", "formal", "casual"]);
 const MAX_INPUT_LENGTH = 12000;
 
-export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed." });
-    return;
-  }
-
+export default async function handler(req, res) {
   try {
+    if (req.method !== "POST") {
+      sendJson(res, 405, { error: "Method not allowed." });
+      return;
+    }
+
     const body = await readJsonBody(req);
     const text = typeof body.text === "string" ? body.text.trim() : "";
-    const sourceLang = body.sourceLang as SupportedLangCode;
-    const targetLang = body.targetLang as SupportedLangCode;
-    const tone = (body.tone as TranslationTone) || "natural";
+    const sourceLang = body.sourceLang;
+    const targetLang = body.targetLang;
+    const tone = body.tone || "natural";
 
     if (!text) {
       sendJson(res, 400, { error: "Please enter some text to translate.", code: "EMPTY_INPUT" });
@@ -51,6 +46,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
     console.error("Vercel translate route error:", err);
-    sendJson(res, 500, { error: "An unexpected error occurred during translation.", code: "INTERNAL_ERROR" });
+    sendJson(res, 500, {
+      error: err instanceof Error ? err.message : "An unexpected error occurred during translation.",
+      code: "INTERNAL_ERROR",
+    });
   }
 }

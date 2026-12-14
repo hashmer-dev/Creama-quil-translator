@@ -1,11 +1,7 @@
 const OPENROUTER_MODEL = "meta/muse-ember-1.1:free";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-export type SupportedLangCode = "zh" | "en" | "ur" | "ga" | "de" | "ko" | "ru";
-export type TranslationTone = "natural" | "formal" | "casual";
-export type PolishPreset = "grammar" | "flow" | "executive";
-
-export const LANGUAGE_NAMES: Record<SupportedLangCode, string> = {
+export const LANGUAGE_NAMES = {
   zh: "Mandarin Chinese (Simplified)",
   en: "English",
   ur: "Urdu",
@@ -15,15 +11,15 @@ export const LANGUAGE_NAMES: Record<SupportedLangCode, string> = {
   ru: "Russian",
 };
 
-const TRANSLITERATION_LANGUAGES = new Set<SupportedLangCode>(["zh", "ur", "ko", "ru"]);
+const TRANSLITERATION_LANGUAGES = new Set(["zh", "ur", "ko", "ru"]);
 
-const TONE_DESCRIPTIONS: Record<TranslationTone, string> = {
+const TONE_DESCRIPTIONS = {
   natural: "Natural and idiomatic everyday phrasing that sounds fluent to a native speaker.",
   formal: "Formal, respectful, and professional register suitable for business or official correspondence.",
   casual: "Casual, warm, and conversational phrasing as used among friends.",
 };
 
-const POLISH_INSTRUCTIONS: Record<PolishPreset, string> = {
+const POLISH_INSTRUCTIONS = {
   grammar:
     "Strictly correct spelling, grammar, verb agreement, and punctuation errors while keeping the author's original vocabulary, tone, and sentence structure intact. Do not rewrite unnecessarily.",
   flow:
@@ -35,10 +31,7 @@ const POLISH_INSTRUCTIONS: Record<PolishPreset, string> = {
 const MAX_CHUNK_CHARS = 1100;
 
 export class OpenRouterError extends Error {
-  status: number;
-  code: string;
-
-  constructor(message: string, status = 500, code = "OPENROUTER_ERROR") {
+  constructor(message, status = 500, code = "OPENROUTER_ERROR") {
     super(message);
     this.name = "OpenRouterError";
     this.status = status;
@@ -46,20 +39,7 @@ export class OpenRouterError extends Error {
   }
 }
 
-interface OpenRouterResponse {
-  choices?: Array<{
-    finish_reason?: string | null;
-    message?: {
-      content?: string | null;
-    };
-  }>;
-  error?: {
-    message?: string;
-    code?: number | string;
-  };
-}
-
-function getApiKey(): string {
+function getApiKey() {
   const key = process.env.OPENROUTER_API_KEY?.trim();
   if (!key || key === "your_openrouter_api_key_here") {
     throw new OpenRouterError(
@@ -71,7 +51,7 @@ function getApiKey(): string {
   return key;
 }
 
-function unescapeJsonFragment(value: string): string {
+function unescapeJsonFragment(value) {
   return value
     .replace(/\\n/g, "\n")
     .replace(/\\r/g, "\r")
@@ -80,7 +60,7 @@ function unescapeJsonFragment(value: string): string {
     .replace(/\\\\/g, "\\");
 }
 
-function sanitizeJsonStringLiterals(input: string): string {
+function sanitizeJsonStringLiterals(input) {
   let out = "";
   let inString = false;
   let escaped = false;
@@ -121,7 +101,7 @@ function sanitizeJsonStringLiterals(input: string): string {
   return out;
 }
 
-function extractFieldFallback(candidate: string, key: string, nextKeys: string[]): string | null {
+function extractFieldFallback(candidate, key, nextKeys) {
   const startRegex = new RegExp(`"${key}"\\s*:\\s*"`, "i");
   const startMatch = startRegex.exec(candidate);
   if (!startMatch) return null;
@@ -138,27 +118,25 @@ function extractFieldFallback(candidate: string, key: string, nextKeys: string[]
     }
   }
 
-  // Fallback to closing quote before object end
   const closeObjMatch = /"\s*\}\s*$/.exec(rest);
   if (closeObjMatch) {
     return unescapeJsonFragment(rest.slice(0, closeObjMatch.index)).trim();
   }
 
-  // If truncated mid-string, return all recovered content rather than dropping it
   return unescapeJsonFragment(rest.replace(/"\s*$/, "")).trim();
 }
 
-function extractJsonObject<T>(raw: string): T | null {
+function extractJsonObject(raw) {
   const trimmed = raw.trim();
   const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = (fenceMatch ? fenceMatch[1] : trimmed).trim();
 
-  const tryParse = (str: string): T | null => {
+  const tryParse = (str) => {
     try {
-      return JSON.parse(str) as T;
+      return JSON.parse(str);
     } catch {
       try {
-        return JSON.parse(sanitizeJsonStringLiterals(str)) as T;
+        return JSON.parse(sanitizeJsonStringLiterals(str));
       } catch {
         return null;
       }
@@ -178,7 +156,7 @@ function extractJsonObject<T>(raw: string): T | null {
   return null;
 }
 
-function stripJsonWrapperIfBroken(raw: string): string {
+function stripJsonWrapperIfBroken(raw) {
   const cleaned = raw
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/```\s*$/i, "")
@@ -194,19 +172,13 @@ function stripJsonWrapperIfBroken(raw: string): string {
   return cleaned;
 }
 
-interface TextChunk {
-  text: string;
-  separatorAfter: string;
-}
-
-function splitIntoChunks(input: string, maxChars = MAX_CHUNK_CHARS): TextChunk[] {
+function splitIntoChunks(input, maxChars = MAX_CHUNK_CHARS) {
   if (input.length <= maxChars) {
     return [{ text: input, separatorAfter: "" }];
   }
 
-  // Split by paragraph breaks while capturing exact separators
   const parts = input.split(/(\r?\n\s*\r?\n|\r?\n)/);
-  const units: Array<{ text: string; sep: string }> = [];
+  const units = [];
 
   for (let i = 0; i < parts.length; i += 2) {
     const para = parts[i] ?? "";
@@ -216,7 +188,6 @@ function splitIntoChunks(input: string, maxChars = MAX_CHUNK_CHARS): TextChunk[]
     if (para.length <= maxChars) {
       units.push({ text: para, sep });
     } else {
-      // Split an extra-long single paragraph at sentence boundaries
       const sentences = para.split(/(?<=[.!?。！？۔؟;；])\s+/);
       let buffer = "";
       for (let j = 0; j < sentences.length; j++) {
@@ -225,7 +196,6 @@ function splitIntoChunks(input: string, maxChars = MAX_CHUNK_CHARS): TextChunk[]
           if (sentence.length <= maxChars) {
             buffer = sentence;
           } else {
-            // Hard split extremely long unpunctuated run at whitespace or maxChars
             let offset = 0;
             while (offset < sentence.length) {
               let end = Math.min(offset + maxChars, sentence.length);
@@ -256,8 +226,7 @@ function splitIntoChunks(input: string, maxChars = MAX_CHUNK_CHARS): TextChunk[]
     }
   }
 
-  // Merge small adjacent units up to maxChars so short paragraphs stay batched
-  const chunks: TextChunk[] = [];
+  const chunks = [];
   let currentText = "";
   let pendingSep = "";
 
@@ -287,25 +256,14 @@ function splitIntoChunks(input: string, maxChars = MAX_CHUNK_CHARS): TextChunk[]
   return chunks.length > 0 ? chunks : [{ text: input, separatorAfter: "" }];
 }
 
-export interface ChatMessageInput {
-  role: "user" | "assistant";
-  content: string;
-}
-
-type OpenRouterMessage = {
-  role: "system" | "user" | "assistant";
-  content: string;
-};
-
-async function callOpenRouterMessages(
-  messages: OpenRouterMessage[],
-  temperature = 0.25
-): Promise<string> {
+async function callOpenRouterMessages(messages, temperature = 0.25) {
   const apiKey = getApiKey();
-  const referer = process.env.APP_URL?.trim() || "http://localhost:3000";
+  const referer =
+    process.env.APP_URL?.trim() ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 90000);
+  const timeoutId = setTimeout(() => controller.abort(), 50000);
 
   try {
     const response = await fetch(OPENROUTER_API_URL, {
@@ -325,10 +283,18 @@ async function callOpenRouterMessages(
       signal: controller.signal,
     });
 
-    const data = (await response.json().catch(() => null)) as OpenRouterResponse | null;
+    const rawBody = await response.text();
+    let data = null;
+    try {
+      data = JSON.parse(rawBody);
+    } catch {
+      data = null;
+    }
 
     if (!response.ok) {
-      const apiMsg = data?.error?.message || `OpenRouter API returned status ${response.status}.`;
+      const apiMsg =
+        data?.error?.message ||
+        (rawBody && rawBody.length < 300 ? rawBody : `OpenRouter API returned status ${response.status}.`);
       if (response.status === 401 || response.status === 403) {
         throw new OpenRouterError(
           "Your OpenRouter API key was rejected. Please verify OPENROUTER_API_KEY in your environment settings.",
@@ -377,7 +343,7 @@ async function callOpenRouterMessages(
   }
 }
 
-async function callOpenRouter(systemPrompt: string, userPrompt: string): Promise<string> {
+async function callOpenRouter(systemPrompt, userPrompt) {
   return callOpenRouterMessages(
     [
       { role: "system", content: systemPrompt },
@@ -387,20 +353,7 @@ async function callOpenRouter(systemPrompt: string, userPrompt: string): Promise
   );
 }
 
-export interface TranslateResult {
-  translatedText: string;
-  transliteration: string | null;
-  linguisticNote: string | null;
-}
-
-async function translateSingleChunk(params: {
-  text: string;
-  sourceLang: SupportedLangCode;
-  targetLang: SupportedLangCode;
-  tone: TranslationTone;
-  includeNote: boolean;
-}): Promise<TranslateResult> {
-  const { text, sourceLang, targetLang, tone, includeNote } = params;
+async function translateSingleChunk({ text, sourceLang, targetLang, tone, includeNote }) {
   const sourceName = LANGUAGE_NAMES[sourceLang];
   const targetName = LANGUAGE_NAMES[targetLang];
   const needsTransliteration = TRANSLITERATION_LANGUAGES.has(targetLang);
@@ -428,11 +381,7 @@ async function translateSingleChunk(params: {
   const userPrompt = `Source language: ${sourceName}\nTarget language: ${targetName}\nTone: ${tone}\n\nText to translate completely:\n"""\n${text}\n"""`;
 
   const raw = await callOpenRouter(systemPrompt, userPrompt);
-  const parsed = extractJsonObject<{
-    translatedText?: unknown;
-    transliteration?: unknown;
-    linguisticNote?: unknown;
-  }>(raw);
+  const parsed = extractJsonObject(raw);
 
   if (parsed && typeof parsed.translatedText === "string" && parsed.translatedText.trim().length > 0) {
     return {
@@ -448,7 +397,6 @@ async function translateSingleChunk(params: {
     };
   }
 
-  // Resilient field-level extraction if JSON had unescaped newlines/quotes or truncation
   const recoveredTranslation =
     extractFieldFallback(raw, "translatedText", ["transliteration", "linguisticNote"]) ||
     stripJsonWrapperIfBroken(raw);
@@ -466,14 +414,7 @@ async function translateSingleChunk(params: {
   };
 }
 
-export async function translateWithOpenRouter(params: {
-  text: string;
-  sourceLang: SupportedLangCode;
-  targetLang: SupportedLangCode;
-  tone: TranslationTone;
-}): Promise<TranslateResult> {
-  const { text, sourceLang, targetLang, tone } = params;
-
+export async function translateWithOpenRouter({ text, sourceLang, targetLang, tone }) {
   if (sourceLang === targetLang) {
     return {
       translatedText: text,
@@ -495,7 +436,7 @@ export async function translateWithOpenRouter(params: {
 
   let combinedTranslation = "";
   let combinedTransliteration = "";
-  let firstNote: string | null = null;
+  let firstNote = null;
 
   for (let i = 0; i < chunks.length; i++) {
     const chunk = chunks[i];
@@ -523,18 +464,7 @@ export async function translateWithOpenRouter(params: {
   };
 }
 
-export interface PolishResult {
-  polishedText: string;
-  detectedLanguage: SupportedLangCode | null;
-  changes: string[];
-}
-
-async function polishSingleChunk(params: {
-  text: string;
-  language: SupportedLangCode | "auto";
-  preset: PolishPreset;
-}): Promise<PolishResult> {
-  const { text, language, preset } = params;
+async function polishSingleChunk({ text, language, preset }) {
   const languageDirective =
     language === "auto"
       ? "Detect which of the 7 supported languages (zh, en, ur, ga, de, ko, ru) the text is written in, and polish it strictly in that same language. Never translate it to another language."
@@ -559,24 +489,19 @@ async function polishSingleChunk(params: {
   const userPrompt = `Preset: ${preset}\nLanguage hint: ${language}\n\nText to polish completely:\n"""\n${text}\n"""`;
 
   const raw = await callOpenRouter(systemPrompt, userPrompt);
-  const parsed = extractJsonObject<{
-    polishedText?: unknown;
-    detectedLanguage?: unknown;
-    changes?: unknown;
-  }>(raw);
-
-  const validLangs = new Set<string>(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
+  const parsed = extractJsonObject(raw);
+  const validLangs = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
 
   if (parsed && typeof parsed.polishedText === "string" && parsed.polishedText.trim().length > 0) {
     const detected =
       typeof parsed.detectedLanguage === "string" && validLangs.has(parsed.detectedLanguage)
-        ? (parsed.detectedLanguage as SupportedLangCode)
+        ? parsed.detectedLanguage
         : language === "auto"
           ? null
           : language;
 
     const changes = Array.isArray(parsed.changes)
-      ? parsed.changes.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 6)
+      ? parsed.changes.filter((item) => typeof item === "string" && item.trim().length > 0).slice(0, 6)
       : [];
 
     return {
@@ -597,12 +522,7 @@ async function polishSingleChunk(params: {
   };
 }
 
-export async function polishWithOpenRouter(params: {
-  text: string;
-  language: SupportedLangCode | "auto";
-  preset: PolishPreset;
-}): Promise<PolishResult> {
-  const { text, language, preset } = params;
+export async function polishWithOpenRouter({ text, language, preset }) {
   const chunks = splitIntoChunks(text, MAX_CHUNK_CHARS);
 
   if (chunks.length === 1) {
@@ -610,8 +530,8 @@ export async function polishWithOpenRouter(params: {
   }
 
   let combinedPolish = "";
-  let detectedLanguage: SupportedLangCode | null = language === "auto" ? null : language;
-  const allChanges: string[] = [];
+  let detectedLanguage = language === "auto" ? null : language;
+  const allChanges = [];
 
   for (const chunk of chunks) {
     const chunkResult = await polishSingleChunk({
@@ -637,16 +557,7 @@ export async function polishWithOpenRouter(params: {
   };
 }
 
-export interface ChatResult {
-  reply: string;
-}
-
-export async function chatWithOpenRouter(params: {
-  messages: ChatMessageInput[];
-  language?: SupportedLangCode | "auto";
-}): Promise<ChatResult> {
-  const { messages, language = "auto" } = params;
-
+export async function chatWithOpenRouter({ messages, language = "auto" }) {
   const languageRule =
     language === "auto"
       ? "Respond naturally in the same language the user writes in."
@@ -659,7 +570,7 @@ export async function chatWithOpenRouter(params: {
     "Keep replies clear, natural, concise, and easy to read. Do not wrap your reply in JSON or code fences unless specifically asked for code.",
   ].join("\n");
 
-  const payload: OpenRouterMessage[] = [
+  const payload = [
     { role: "system", content: systemPrompt },
     ...messages.map((m) => ({
       role: m.role,
@@ -672,4 +583,3 @@ export async function chatWithOpenRouter(params: {
     reply: reply.trim(),
   };
 }
-

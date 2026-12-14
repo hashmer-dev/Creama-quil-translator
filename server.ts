@@ -8,11 +8,17 @@ import {
   OpenRouterError,
   polishWithOpenRouter,
   translateWithOpenRouter,
-  type ChatMessageInput,
-  type PolishPreset,
-  type SupportedLangCode,
-  type TranslationTone,
-} from "./server/openrouter.ts";
+} from "./api/_openrouter.mjs";
+import type {
+  PolishPreset,
+  SupportedLangCode,
+  TranslationTone,
+} from "./src/types/studio.ts";
+
+interface ChatMessageInput {
+  role: "user" | "assistant";
+  content: string;
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

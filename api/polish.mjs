@@ -1,26 +1,21 @@
-import {
-  OpenRouterError,
-  polishWithOpenRouter,
-  type PolishPreset,
-  type SupportedLangCode,
-} from "../server/openrouter";
-import { readJsonBody, sendJson, type ApiRequest, type ApiResponse } from "./_http";
+import { OpenRouterError, polishWithOpenRouter } from "./_openrouter.mjs";
+import { readJsonBody, sendJson } from "./_http.mjs";
 
-const VALID_LANGUAGES = new Set<SupportedLangCode>(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
-const VALID_PRESETS = new Set<PolishPreset>(["grammar", "flow", "executive"]);
+const VALID_LANGUAGES = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
+const VALID_PRESETS = new Set(["grammar", "flow", "executive"]);
 const MAX_INPUT_LENGTH = 12000;
 
-export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed." });
-    return;
-  }
-
+export default async function handler(req, res) {
   try {
+    if (req.method !== "POST") {
+      sendJson(res, 405, { error: "Method not allowed." });
+      return;
+    }
+
     const body = await readJsonBody(req);
     const text = typeof body.text === "string" ? body.text.trim() : "";
-    const language = (body.language as SupportedLangCode | "auto") || "auto";
-    const preset = (body.preset as PolishPreset) || "flow";
+    const language = body.language || "auto";
+    const preset = body.preset || "flow";
 
     if (!text) {
       sendJson(res, 400, { error: "Please paste some text to polish.", code: "EMPTY_INPUT" });
@@ -50,6 +45,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
     console.error("Vercel polish route error:", err);
-    sendJson(res, 500, { error: "An unexpected error occurred while polishing text.", code: "INTERNAL_ERROR" });
+    sendJson(res, 500, {
+      error: err instanceof Error ? err.message : "An unexpected error occurred while polishing text.",
+      code: "INTERNAL_ERROR",
+    });
   }
 }
