@@ -1,7 +1,7 @@
 import React from "react";
-import { Feather, History, Languages } from "lucide-react";
+import { Feather, History, Languages, MessageCircle } from "lucide-react";
 
-export type MobileNavTab = "translate" | "polish" | "history";
+export type MobileNavTab = "translate" | "polish" | "chat" | "history";
 
 interface MobileTabBarProps {
   activeTab: MobileNavTab;
@@ -21,6 +21,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
   }> = [
     { id: "translate", label: "Translate", icon: Languages },
     { id: "polish", label: "Polish", icon: Feather },
+    { id: "chat", label: "Chat", icon: MessageCircle },
     { id: "history", label: "History", icon: History },
   ];
 
@@ -29,7 +30,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
       aria-label="Mobile app navigation"
       className="clay-bottom-dock fixed bottom-0 left-0 right-0 z-40 border-t border-[#2C1A12]/10 md:hidden"
     >
-      <div className="mx-auto grid h-16 max-w-md grid-cols-3 items-center px-2">
+      <div className="mx-auto grid h-16 max-w-md grid-cols-4 items-center px-1.5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -42,7 +43,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
               className="relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
             >
               <span
-                className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 ${
+                className={`relative flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-150 ${
                   isActive ? "clay-pill-active" : "text-[#6B4B39]"
                 }`}
               >

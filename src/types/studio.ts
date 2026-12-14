@@ -1,7 +1,7 @@
 export type SupportedLangCode = "zh" | "en" | "ur" | "ga" | "de" | "ko" | "ru";
 export type TranslationTone = "natural" | "formal" | "casual";
 export type PolishPreset = "grammar" | "flow" | "executive";
-export type StudioMode = "translate" | "polish";
+export type StudioMode = "translate" | "polish" | "chat";
 
 export interface TranslateApiResponse {
   translatedText: string;
@@ -15,9 +15,20 @@ export interface PolishApiResponse {
   changes: string[];
 }
 
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: number;
+}
+
+export interface ChatApiResponse {
+  reply: string;
+}
+
 export interface HistoryItem {
   id: string;
-  mode: StudioMode;
+  mode: "translate" | "polish";
   createdAt: number;
   sourceText: string;
   outputText: string;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Feather, History, KeyRound, Languages } from "lucide-react";
+import { Feather, History, KeyRound, Languages, MessageCircle } from "lucide-react";
 import { BackdropCanvas } from "./components/BackdropCanvas";
+import { ChatWorkspace } from "./components/ChatWorkspace";
 import { HistoryDrawer } from "./components/HistoryDrawer";
 import { MobileTabBar, type MobileNavTab } from "./components/MobileTabBar";
 import { PolishWorkspace } from "./components/PolishWorkspace";
@@ -90,7 +91,7 @@ export default function App() {
 
   const handleMobileTabChange = (nextTab: MobileNavTab) => {
     setMobileTab(nextTab);
-    if (nextTab === "translate" || nextTab === "polish") {
+    if (nextTab === "translate" || nextTab === "polish" || nextTab === "chat") {
       setMode(nextTab);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -106,7 +107,9 @@ export default function App() {
       ? "Translator"
       : mobileTab === "polish"
         ? "Polish Studio"
-        : "Saved History";
+        : mobileTab === "chat"
+          ? "Everyday Chat"
+          : "Saved History";
 
   return (
     <div className="relative min-h-screen text-[#2C1A12]">
@@ -170,6 +173,17 @@ export default function App() {
               }`}
             >
               Polish Studio
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDesktopModeChange("chat")}
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#C86D51] ${
+                mode === "chat"
+                  ? "font-semibold text-[#2C1A12] underline decoration-[#C86D51] decoration-2 underline-offset-8"
+                  : ""
+              }`}
+            >
+              Everyday Chat
             </button>
             <a
               href="#recent-history"
@@ -258,6 +272,22 @@ export default function App() {
               />
               <span>AI Text Polish Studio</span>
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "chat"}
+              onClick={() => handleDesktopModeChange("chat")}
+              className={`${
+                mode === "chat" ? "clay-btn-espresso" : "clay-pill text-[#4A2E21]"
+              } inline-flex min-h-[44px] items-center gap-2.5 rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]`}
+            >
+              <MessageCircle
+                className={`h-4 w-4 ${mode === "chat" ? "text-[#D99B52]" : "text-[#C86D51]"}`}
+                aria-hidden="true"
+              />
+              <span>Everyday Chat</span>
+            </button>
           </div>
         </section>
 
@@ -307,12 +337,14 @@ export default function App() {
               restoredItem={restoredItem}
               onClearRestored={handleClearRestored}
             />
-          ) : (
+          ) : mode === "polish" ? (
             <PolishWorkspace
               onSaveHistory={handleSaveHistory}
               restoredItem={restoredItem}
               onClearRestored={handleClearRestored}
             />
+          ) : (
+            <ChatWorkspace />
           )}
         </main>
 

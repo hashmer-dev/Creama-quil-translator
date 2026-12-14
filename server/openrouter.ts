@@ -287,7 +287,20 @@ function splitIntoChunks(input: string, maxChars = MAX_CHUNK_CHARS): TextChunk[]
   return chunks.length > 0 ? chunks : [{ text: input, separatorAfter: "" }];
 }
 
-async function callOpenRouter(systemPrompt: string, userPrompt: string): Promise<string> {
+export interface ChatMessageInput {
+  role: "user" | "assistant";
+  content: string;
+}
+
+type OpenRouterMessage = {
+  role: "system" | "user" | "assistant";
+  content: string;
+};
+
+async function callOpenRouterMessages(
+  messages: OpenRouterMessage[],
+  temperature = 0.25
+): Promise<string> {
   const apiKey = getApiKey();
   const referer = process.env.APP_URL?.trim() || "http://localhost:3000";
 
@@ -305,12 +318,9 @@ async function callOpenRouter(systemPrompt: string, userPrompt: string): Promise
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
-        temperature: 0.25,
+        temperature,
         max_tokens: 8192,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
+        messages,
       }),
       signal: controller.signal,
     });
@@ -352,7 +362,7 @@ async function callOpenRouter(systemPrompt: string, userPrompt: string): Promise
     }
     if (err instanceof Error && err.name === "AbortError") {
       throw new OpenRouterError(
-        "The translation request timed out. Please try again in a moment.",
+        "The request timed out. Please try again in a moment.",
         504,
         "TIMEOUT"
       );
@@ -365,6 +375,16 @@ async function callOpenRouter(systemPrompt: string, userPrompt: string): Promise
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+async function callOpenRouter(systemPrompt: string, userPrompt: string): Promise<string> {
+  return callOpenRouterMessages(
+    [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    0.25
+  );
 }
 
 export interface TranslateResult {
@@ -616,3 +636,40 @@ export async function polishWithOpenRouter(params: {
     changes: allChanges.slice(0, 6),
   };
 }
+
+export interface ChatResult {
+  reply: string;
+}
+
+export async function chatWithOpenRouter(params: {
+  messages: ChatMessageInput[];
+  language?: SupportedLangCode | "auto";
+}): Promise<ChatResult> {
+  const { messages, language = "auto" } = params;
+
+  const languageRule =
+    language === "auto"
+      ? "Respond naturally in the same language the user writes in."
+      : `Respond naturally in ${LANGUAGE_NAMES[language]} (${language}) unless the user explicitly asks for another language.`;
+
+  const systemPrompt = [
+    "You are a warm, helpful everyday conversational partner.",
+    "Help with normal day-to-day conversations, quick questions, brainstorming, travel phrases, daily planning, and friendly advice.",
+    languageRule,
+    "Keep replies clear, natural, concise, and easy to read. Do not wrap your reply in JSON or code fences unless specifically asked for code.",
+  ].join("\n");
+
+  const payload: OpenRouterMessage[] = [
+    { role: "system", content: systemPrompt },
+    ...messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    })),
+  ];
+
+  const reply = await callOpenRouterMessages(payload, 0.55);
+  return {
+    reply: reply.trim(),
+  };
+}
+

@@ -4,9 +4,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
+  chatWithOpenRouter,
   OpenRouterError,
   polishWithOpenRouter,
   translateWithOpenRouter,
+  type ChatMessageInput,
   type PolishPreset,
   type SupportedLangCode,
   type TranslationTone,
@@ -19,6 +21,8 @@ const VALID_LANGUAGES = new Set<SupportedLangCode>(["zh", "en", "ur", "ga", "de"
 const VALID_TONES = new Set<TranslationTone>(["natural", "formal", "casual"]);
 const VALID_PRESETS = new Set<PolishPreset>(["grammar", "flow", "executive"]);
 const MAX_INPUT_LENGTH = 12000;
+const MAX_CHAT_MESSAGES = 24;
+const MAX_CHAT_MESSAGE_LENGTH = 4000;
 
 async function startServer() {
   const app = express();
@@ -111,6 +115,50 @@ async function startServer() {
       }
       console.error("Polish route error:", err);
       res.status(500).json({ error: "An unexpected error occurred while polishing text.", code: "INTERNAL_ERROR" });
+    }
+  });
+
+  app.post("/api/chat", async (req: Request, res: Response) => {
+    try {
+      const body = req.body as Record<string, unknown> | undefined;
+      const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
+      const language = (body?.language as SupportedLangCode | "auto") || "auto";
+
+      if (language !== "auto" && !VALID_LANGUAGES.has(language)) {
+        res.status(400).json({ error: "Unsupported reply language.", code: "INVALID_LANGUAGE" });
+        return;
+      }
+
+      const messages: ChatMessageInput[] = rawMessages
+        .slice(-MAX_CHAT_MESSAGES)
+        .filter(
+          (item): item is { role: "user" | "assistant"; content: string } =>
+            Boolean(item) &&
+            typeof item === "object" &&
+            ((item as { role?: unknown }).role === "user" ||
+              (item as { role?: unknown }).role === "assistant") &&
+            typeof (item as { content?: unknown }).content === "string" &&
+            (item as { content: string }).content.trim().length > 0
+        )
+        .map((item) => ({
+          role: item.role,
+          content: item.content.trim().slice(0, MAX_CHAT_MESSAGE_LENGTH),
+        }));
+
+      if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
+        res.status(400).json({ error: "Please enter a message to send.", code: "EMPTY_INPUT" });
+        return;
+      }
+
+      const result = await chatWithOpenRouter({ messages, language });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof OpenRouterError) {
+        res.status(err.status).json({ error: err.message, code: err.code });
+        return;
+      }
+      console.error("Chat route error:", err);
+      res.status(500).json({ error: "An unexpected error occurred during chat.", code: "INTERNAL_ERROR" });
     }
   });
 
