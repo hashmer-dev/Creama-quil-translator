@@ -27,6 +27,15 @@
     overflow-x: hidden;
   }
 
+  @media (max-width: 767px) {
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+  }
+
   ::selection {
     background-color: rgba(200, 109, 81, 0.24);
     color: #2c1a12;

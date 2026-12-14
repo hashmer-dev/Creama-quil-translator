@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
-import { Feather, History, KeyRound, Languages, MessageCircle } from "lucide-react";
+import {
+  Code2,
+  ExternalLink,
+  Feather,
+  History,
+  KeyRound,
+  Languages,
+  MapPin,
+  MessageCircle,
+  User,
+} from "lucide-react";
 import { BackdropCanvas } from "./components/BackdropCanvas";
 import { ChatWorkspace } from "./components/ChatWorkspace";
+import { DeveloperModal } from "./components/DeveloperModal";
 import { HistoryDrawer } from "./components/HistoryDrawer";
 import { MobileTabBar, type MobileNavTab } from "./components/MobileTabBar";
 import { PolishWorkspace } from "./components/PolishWorkspace";
 import { TranslatorWorkspace } from "./components/TranslatorWorkspace";
+import { DEVELOPER_PROFILE } from "./data/developer";
 import type { HistoryItem, StudioMode } from "./types/studio";
 
 const HISTORY_STORAGE_KEY = "crema_quill_history_v1";
@@ -29,6 +41,7 @@ export default function App() {
   const [restoredItem, setRestoredItem] = useState<HistoryItem | null>(null);
   const [apiConfigured, setApiConfigured] = useState<boolean | null>(null);
   const [showKeyBanner, setShowKeyBanner] = useState(true);
+  const [creditsOpen, setCreditsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -112,26 +125,37 @@ export default function App() {
           : "Saved History";
 
   return (
-    <div className="relative min-h-screen text-[#2C1A12]">
+    <div className="relative flex h-[100dvh] flex-col overflow-hidden text-[#2C1A12] md:block md:h-auto md:min-h-screen md:overflow-visible">
       <BackdropCanvas />
 
-      <div className="pb-mobile-dock mx-auto max-w-[1280px] px-3.5 pt-3 sm:px-6 md:pt-8 lg:px-10">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-3 pb-2 pt-2.5 sm:px-6 md:block md:flex-none md:px-6 md:pb-16 md:pt-8 lg:px-10">
         {/* Compact Mobile App Header (< md) */}
-        <header className="mb-4 flex h-13 items-center justify-between gap-3 md:hidden">
-          <a href="/" className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+        <header className="mb-2 flex h-11 shrink-0 items-center justify-between gap-2 md:hidden">
+          <a href="/" className="flex min-w-0 items-center gap-2 whitespace-nowrap">
             <img
               src="/favicon.png"
               alt="Crema & Quill app icon"
-              className="h-9 w-9 rounded-xl shadow-sm"
+              className="h-8 w-8 shrink-0 rounded-xl shadow-sm"
             />
-            <span className="font-display text-lg font-bold tracking-tight text-[#2C1A12]">
+            <span className="font-display truncate text-base font-bold tracking-tight text-[#2C1A12] sm:text-lg">
               Crema &amp; Quill
             </span>
           </a>
 
-          <span className="clay-badge-crema px-3 py-1 text-[11px] font-semibold text-[#4A2E21] whitespace-nowrap shrink-0">
-            {mobileScreenTitle}
-          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCreditsOpen(true)}
+              aria-label={`Developer credits: ${DEVELOPER_PROFILE.name}`}
+              className="clay-pill inline-flex min-h-[34px] items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-[#2C1A12] whitespace-nowrap"
+            >
+              <Code2 className="h-3 w-3 text-[#C86D51]" aria-hidden="true" />
+              <span>{DEVELOPER_PROFILE.name}</span>
+            </button>
+            <span className="clay-badge-crema hidden px-2.5 py-1 text-[10px] font-semibold text-[#4A2E21] whitespace-nowrap sm:inline-flex">
+              {mobileScreenTitle}
+            </span>
+          </div>
         </header>
 
         {/* Desktop Top Bar Contract (>= md): Brand wordmark — clean single-line nav — primary history jump */}
@@ -191,6 +215,13 @@ export default function App() {
             >
               History
             </a>
+            <button
+              type="button"
+              onClick={() => setCreditsOpen(true)}
+              className="whitespace-nowrap shrink-0 transition-colors hover:text-[#C86D51]"
+            >
+              Credits
+            </button>
           </nav>
 
           <button
@@ -228,8 +259,41 @@ export default function App() {
             refine rough drafts with tailored editorial presets.
           </p>
 
+          {/* Portfolio Developer Credit Strip */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs text-[#4A2E21]">
+            <span className="font-semibold text-[#2C1A12]">
+              Portfolio Demo by {DEVELOPER_PROFILE.name}
+            </span>
+            <span aria-hidden="true" className="text-[#C86D51]">
+              ·
+            </span>
+            <span>
+              Age {DEVELOPER_PROFILE.age} · {DEVELOPER_PROFILE.location}
+            </span>
+            <span aria-hidden="true" className="text-[#C86D51]">
+              ·
+            </span>
+            <a
+              href={DEVELOPER_PROFILE.portfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-[#B95E43] underline decoration-[#C86D51]/50 underline-offset-4 transition-colors hover:text-[#2C1A12]"
+            >
+              <span>{DEVELOPER_PROFILE.portfolioDisplay}</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setCreditsOpen(true)}
+              className="clay-pill ml-1 inline-flex min-h-[32px] items-center gap-1.5 px-3 py-1 text-[11px] font-semibold text-[#2C1A12] whitespace-nowrap shrink-0"
+            >
+              <User className="h-3 w-3 text-[#C86D51]" aria-hidden="true" />
+              <span>Developer Card</span>
+            </button>
+          </div>
+
           {/* Ornamental Divider */}
-          <div aria-hidden="true" className="my-5 flex items-center gap-3 text-[#C86D51]/70">
+          <div aria-hidden="true" className="my-4 flex items-center gap-3 text-[#C86D51]/70">
             <span className="h-[1px] w-12 bg-[#4A2E21]/15" />
             <span className="font-display text-sm italic text-[#6B4B39]">✦</span>
             <span className="h-[1px] w-12 bg-[#4A2E21]/15" />
@@ -293,8 +357,8 @@ export default function App() {
 
         {/* Friendly API Setup Notice if OPENROUTER_API_KEY is not yet configured */}
         {apiConfigured === false && showKeyBanner && (
-          <div className="clay-card-latte mb-4 flex flex-wrap items-center justify-between gap-3 border border-[#D99B52]/35 px-4 py-3.5 md:mb-6 md:px-5 md:py-4">
-            <div className="flex items-start gap-3">
+          <div className="clay-card-latte mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border border-[#D99B52]/35 px-3.5 py-2.5 md:mb-6 md:gap-3 md:px-5 md:py-4">
+            <div className="flex min-w-0 items-start gap-3">
               <div className="clay-pill flex h-9 w-9 shrink-0 items-center justify-center text-[#C86D51]">
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
               </div>
@@ -319,7 +383,7 @@ export default function App() {
 
         {/* Mobile History Tab View (< md when mobileTab === "history") */}
         {mobileTab === "history" && (
-          <div className="md:hidden">
+          <div className="flex min-h-0 flex-1 flex-col md:hidden">
             <HistoryDrawer
               items={history}
               onSelect={handleSelectHistory}
@@ -330,7 +394,13 @@ export default function App() {
         )}
 
         {/* Active Workspace (always visible on md+, hidden on mobile only when viewing History tab) */}
-        <main className={mobileTab === "history" ? "hidden md:block" : "block"}>
+        <main
+          className={
+            mobileTab === "history"
+              ? "hidden md:block"
+              : "flex min-h-0 flex-1 flex-col md:block"
+          }
+        >
           {mode === "translate" ? (
             <TranslatorWorkspace
               onSaveHistory={handleSaveHistory}
@@ -357,13 +427,78 @@ export default function App() {
           />
         </div>
 
-        {/* Quiet Editorial Footer (>= md) */}
-        <footer className="mt-10 hidden flex-wrap items-center justify-between gap-4 border-t border-[#2C1A12]/10 pt-6 text-xs text-[#6B4B39] md:flex">
-          <span className="font-display font-medium text-[#4A2E21]">
-            Crema &amp; Quill Language Atelier
-          </span>
-          <span>Mandarin · English · Urdu · Irish · German · Korean · Russian</span>
+        {/* Developer Credits Showcase & Footer (>= md) */}
+        <footer
+          id="developer-credits"
+          className="clay-card-latte mt-10 hidden items-center justify-between gap-6 p-6 md:flex"
+        >
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="clay-btn-caramel flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-bold text-[#2C1A12]">
+              {DEVELOPER_PROFILE.initials}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#6B4B39]">
+                <span className="font-semibold text-[#C86D51]">
+                  {DEVELOPER_PROFILE.projectLabel}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{DEVELOPER_PROFILE.role}</span>
+              </div>
+              <h2 className="font-display mt-0.5 text-xl font-bold text-[#2C1A12]">
+                Designed &amp; Developed by {DEVELOPER_PROFILE.name}
+              </h2>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[#4A2E21]">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
+                  <span>{DEVELOPER_PROFILE.location}</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>Mandarin · English · Urdu · Irish · German · Korean · Russian</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setCreditsOpen(true)}
+              className="clay-pill inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-xs font-semibold text-[#2C1A12] whitespace-nowrap shrink-0"
+            >
+              <User className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
+              <span>About Developer</span>
+            </button>
+            <a
+              href={DEVELOPER_PROFILE.portfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="clay-btn-espresso inline-flex min-h-[42px] items-center gap-2 px-5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+            >
+              <span>{DEVELOPER_PROFILE.portfolioDisplay}</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[#D99B52]" aria-hidden="true" />
+            </a>
+          </div>
         </footer>
+      </div>
+
+      {/* Slim Always-Visible Mobile Portfolio Credit Bar (< md) */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#2C1A12]/10 bg-[#EFE4D4]/90 px-3 py-1 text-[10px] text-[#4A2E21] md:hidden">
+        <button
+          type="button"
+          onClick={() => setCreditsOpen(true)}
+          className="truncate text-left font-medium text-[#2C1A12]"
+        >
+          Built by <span className="font-bold">{DEVELOPER_PROFILE.name}</span> · Age{" "}
+          {DEVELOPER_PROFILE.age} · Lahore
+        </button>
+        <a
+          href={DEVELOPER_PROFILE.portfolioUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex shrink-0 items-center gap-1 font-bold text-[#B95E43] underline decoration-[#C86D51]/50 underline-offset-2 whitespace-nowrap"
+        >
+          <span>{DEVELOPER_PROFILE.portfolioDisplay}</span>
+          <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+        </a>
       </div>
 
       {/* Fixed Bottom Mobile App Navigation Bar (< md) */}
@@ -372,6 +507,8 @@ export default function App() {
         historyCount={history.length}
         onChangeTab={handleMobileTabChange}
       />
+
+      <DeveloperModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
     </div>
   );
 }

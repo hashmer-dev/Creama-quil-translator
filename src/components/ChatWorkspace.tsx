@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Send,
 } from "lucide-react";
+import { DEVELOPER_PROFILE } from "../data/developer";
 import { isRtlScript, LANGUAGE_MAP, LANGUAGES } from "../data/languages";
 import type { ChatApiResponse, ChatMessage, SupportedLangCode } from "../types/studio";
 import { ClayToast } from "./ClayToast";
@@ -18,10 +19,10 @@ const CHAT_STORAGE_KEY = "crema_quill_chat_v1";
 const MAX_STORED_MESSAGES = 30;
 
 const STARTER_PROMPTS = [
-  "Give me 5 quick, cozy dinner ideas for tonight",
-  "Help me write a warm birthday message for a close friend",
-  "Explain how pour-over coffee differs from espresso",
-  "Teach me a few natural everyday greetings in Urdu",
+  "5 quick, cozy dinner ideas for tonight",
+  "Write a warm birthday text for a friend",
+  "How pour-over coffee differs from espresso",
+  "Casual everyday greetings in Urdu",
 ];
 
 function loadStoredMessages(): ChatMessage[] {
@@ -143,32 +144,40 @@ export const ChatWorkspace: React.FC = () => {
   };
 
   return (
-    <div>
+    <div className="flex h-full min-h-0 flex-col md:block md:h-auto">
       {errorMsg && <ClayToast message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
 
       {/* Chat Controls Bar */}
-      <div className="clay-card-latte mb-4 space-y-3 p-4 sm:p-5 md:mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="clay-pill flex h-10 w-10 shrink-0 items-center justify-center text-[#C86D51]">
-              <MessageCircle className="h-4.5 w-4.5" aria-hidden="true" />
+      <div className="clay-card-latte mb-2.5 shrink-0 p-2.5 sm:p-4 md:mb-6 md:space-y-3 md:p-5">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="clay-pill flex h-9 w-9 shrink-0 items-center justify-center text-[#C86D51] md:h-10 md:w-10">
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div>
-              <h2 className="font-display text-lg font-semibold text-[#2C1A12] md:text-xl">
+            <div className="min-w-0">
+              <h2 className="font-display truncate text-base font-semibold text-[#2C1A12] md:text-xl">
                 Everyday Chat
               </h2>
-              <p className="text-xs text-[#6B4B39]">
-                Normal day-to-day conversation, quick ideas, or language practice
+              <p className="hidden text-xs text-[#6B4B39] sm:block">
+                Everyday conversation &amp; language practice · By{" "}
+                <a
+                  href={DEVELOPER_PROFILE.portfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#B95E43] underline decoration-[#C86D51]/40 underline-offset-2"
+                >
+                  {DEVELOPER_PROFILE.name}
+                </a>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {/* Mobile Reply Language Trigger */}
             <button
               type="button"
               onClick={() => setLangSheetOpen(true)}
-              className="clay-pill flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#2C1A12] md:hidden"
+              className="clay-pill flex min-h-[40px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2C1A12] md:hidden"
             >
               <Globe className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
               <span>{selectedLangMeta ? selectedLangMeta.name : "Auto"}</span>
@@ -179,10 +188,10 @@ export const ChatWorkspace: React.FC = () => {
               type="button"
               onClick={handleNewChat}
               disabled={messages.length === 0 && !isLoading}
-              className="clay-pill inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 px-4 py-2 md:py-1.5 text-xs font-semibold text-[#4A2E21] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+              className="clay-pill inline-flex min-h-[40px] md:min-h-[38px] items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#4A2E21] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
-              <span>New Chat</span>
+              <span>New</span>
             </button>
           </div>
         </div>
@@ -225,35 +234,48 @@ export const ChatWorkspace: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Chat Card */}
-      <div className="clay-card flex flex-col p-4 sm:p-6 md:p-7">
-        {/* Scrollable Message Stream */}
-        <div className="clay-inset flex min-h-[320px] max-h-[55vh] flex-col gap-3.5 overflow-y-auto p-4 sm:p-5 md:min-h-[380px] md:max-h-[480px]">
+      {/* Main Chat Card — fills exact remaining phone height without outer scroll */}
+      <div className="clay-card flex min-h-0 flex-1 flex-col p-3 sm:p-5 md:block md:flex-none md:p-7">
+        {/* Inner Message Area */}
+        <div className="clay-inset flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 md:h-[420px] md:flex-none md:p-5">
           {messages.length === 0 ? (
-            <div className="my-auto flex flex-col items-center justify-center py-6 text-center">
-              <div className="clay-pill mb-3 flex h-12 w-12 items-center justify-center text-[#C86D51]">
-                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+            <div className="my-auto flex flex-col items-center justify-center py-2 text-center">
+              <div className="clay-pill mb-2.5 flex h-10 w-10 items-center justify-center text-[#C86D51] md:mb-3 md:h-12 md:w-12">
+                <MessageCircle className="h-4.5 w-4.5 md:h-5 md:w-5" aria-hidden="true" />
               </div>
-              <h3 className="font-display text-lg font-semibold text-[#2C1A12]">
+              <h3 className="font-display text-base font-semibold text-[#2C1A12] md:text-lg">
                 Say hello or ask anything
               </h3>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-[#6B4B39] sm:text-sm">
-                Chat naturally about your day, get help drafting quick messages, or practice a
-                conversation in any of the 7 scripts.
+                Chat naturally about your day, draft quick replies, or practice any of the 7
+                languages.
               </p>
 
-              <div className="mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-2.5">
+              <div className="mt-3 grid w-full max-w-2xl grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 md:mt-5">
                 {STARTER_PROMPTS.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     onClick={() => sendMessage(prompt)}
-                    className="clay-pill min-h-[44px] px-4 py-2 text-left text-xs font-semibold text-[#4A2E21] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+                    className="clay-pill min-h-[38px] px-3.5 py-1.5 text-left text-xs font-semibold text-[#4A2E21] sm:min-h-[42px] sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
                   >
                     {prompt}
                   </button>
                 ))}
               </div>
+
+              <p className="mt-3 text-[10px] font-medium text-[#7A5B47] md:text-[11px]">
+                Portfolio Demo by {DEVELOPER_PROFILE.name} · Age {DEVELOPER_PROFILE.age} ·{" "}
+                {DEVELOPER_PROFILE.location} ·{" "}
+                <a
+                  href={DEVELOPER_PROFILE.portfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#B95E43] underline decoration-[#C86D51]/40 underline-offset-2"
+                >
+                  {DEVELOPER_PROFILE.portfolioDisplay}
+                </a>
+              </p>
             </div>
           ) : (
             <>
@@ -265,56 +287,61 @@ export const ChatWorkspace: React.FC = () => {
                 return (
                   <div
                     key={msg.id}
-                    className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+                    className={`w-full rounded-[20px] px-3.5 py-2.5 sm:px-4 sm:py-3 ${
+                      isUser
+                        ? "bg-gradient-to-br from-[#d7795b] to-[#b95e43] text-[#FFFBF5] shadow-[4px_4px_10px_rgba(154,72,47,0.18),inset_2px_2px_4px_rgba(255,232,220,0.35)]"
+                        : "clay-card text-[#2C1A12]"
+                    }`}
                   >
-                    <div
-                      className={`max-w-[88%] sm:max-w-[78%] ${
-                        isUser
-                          ? "rounded-[24px] rounded-br-lg bg-gradient-to-br from-[#d7795b] to-[#b95e43] px-4 py-3 text-[#FFFBF5] shadow-[6px_6px_14px_rgba(154,72,47,0.22),inset_2px_2px_5px_rgba(255,232,220,0.4)]"
-                          : "clay-card rounded-[24px] rounded-bl-lg px-4 py-3.5 text-[#2C1A12]"
-                      }`}
-                    >
-                      <p
-                        dir={msgRtl ? "rtl" : "ltr"}
-                        className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed sm:text-[15px] ${
-                          msgRtl ? "font-urdu text-right" : "text-left"
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider ${
+                          isUser ? "text-[#FFFBF5]/85" : "text-[#C86D51]"
                         }`}
                       >
-                        {msg.content}
-                      </p>
+                        {isUser ? "You" : "Crema"}
+                      </span>
 
                       {!isUser && (
-                        <div className="mt-2 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleCopyMessage(msg.id, msg.content)}
-                            className="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#6B4B39] transition-colors hover:bg-[#EFE4D4]"
-                          >
-                            {isCopied ? (
-                              <>
-                                <Check className="h-3 w-3 text-[#6B7D5C]" aria-hidden="true" />
-                                <span className="text-[#6B7D5C]">Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3 w-3" aria-hidden="true" />
-                                <span>Copy</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyMessage(msg.id, msg.content)}
+                          className="inline-flex min-h-[28px] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[#6B4B39] transition-colors hover:bg-[#EFE4D4]"
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check className="h-3 w-3 text-[#6B7D5C]" aria-hidden="true" />
+                              <span className="text-[#6B7D5C]">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" aria-hidden="true" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
                       )}
                     </div>
+
+                    <p
+                      dir={msgRtl ? "rtl" : "ltr"}
+                      className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed sm:text-[15px] ${
+                        msgRtl ? "font-urdu text-right" : "text-left"
+                      }`}
+                    >
+                      {msg.content}
+                    </p>
                   </div>
                 );
               })}
 
               {isLoading && (
-                <div className="flex justify-start" aria-live="polite">
-                  <div className="clay-card flex items-center gap-2.5 rounded-[24px] rounded-bl-lg px-4 py-3 text-xs font-medium text-[#6B4B39]">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C86D51]" aria-hidden="true" />
-                    <span>Thinking...</span>
-                  </div>
+                <div
+                  aria-live="polite"
+                  className="clay-card flex w-full items-center gap-2.5 rounded-[20px] px-4 py-3 text-xs font-medium text-[#6B4B39]"
+                >
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C86D51]" aria-hidden="true" />
+                  <span>Crema is replying...</span>
                 </div>
               )}
               <div ref={threadEndRef} />
@@ -322,9 +349,9 @@ export const ChatWorkspace: React.FC = () => {
           )}
         </div>
 
-        {/* Thumb-Zone Composer */}
-        <div className="mt-4 flex items-end gap-2.5">
-          <div className="clay-textarea-well flex-1 px-4 py-3">
+        {/* Fixed Bottom Composer inside the viewport */}
+        <div className="mt-2.5 flex shrink-0 items-center gap-2 md:mt-4">
+          <div className="clay-textarea-well min-w-0 flex-1 px-3.5 py-2.5 md:px-4 md:py-3">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -332,12 +359,12 @@ export const ChatWorkspace: React.FC = () => {
               dir={inputIsRtl ? "rtl" : "ltr"}
               placeholder={
                 selectedLangMeta
-                  ? `Message in ${selectedLangMeta.name} or any language...`
+                  ? `Message in ${selectedLangMeta.name}...`
                   : "Type a message..."
               }
-              rows={2}
+              rows={1}
               aria-label="Chat message"
-              className={`max-h-36 w-full resize-none bg-transparent text-base leading-relaxed text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none ${
+              className={`max-h-24 w-full resize-none bg-transparent text-base leading-snug text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none ${
                 inputIsRtl ? "font-urdu text-right" : "text-left"
               }`}
             />
@@ -348,7 +375,7 @@ export const ChatWorkspace: React.FC = () => {
             onClick={() => sendMessage()}
             disabled={isLoading || !input.trim()}
             aria-label="Send message"
-            className="clay-btn-espresso flex h-13 min-w-[52px] shrink-0 items-center justify-center gap-2 rounded-[22px] px-4 sm:px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+            className="clay-btn-espresso flex h-12 min-w-[48px] shrink-0 items-center justify-center gap-2 rounded-[20px] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
           >
             {isLoading ? (
               <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />

@@ -1,6 +1,17 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Check, CheckCircle2, ChevronDown, Feather, Globe, Loader2, Sparkles } from "lucide-react";
-import { isRtlScript, LANGUAGE_MAP, LANGUAGES, POLISH_PRESETS } from "../data/languages";
+import React, { useEffect, useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Copy,
+  Eraser,
+  Feather,
+  Globe,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
+import { DEVELOPER_PROFILE } from "../data/developer";
+import { getTextStats, isRtlScript, LANGUAGE_MAP, LANGUAGES, POLISH_PRESETS } from "../data/languages";
 import type {
   HistoryItem,
   PolishApiResponse,
@@ -30,8 +41,8 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [langSheetOpen, setLangSheetOpen] = useState(false);
-
-  const outputCardRef = useRef<HTMLDivElement | null>(null);
+  const [changesSheetOpen, setChangesSheetOpen] = useState(false);
+  const [mobileCopied, setMobileCopied] = useState(false);
 
   useEffect(() => {
     if (restoredItem && restoredItem.mode === "polish") {
@@ -56,11 +67,24 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
     outputLangCode === "ur" || (result?.polishedText ? isRtlScript(result.polishedText) : inputIsRtl);
 
   const selectedLangMeta = language === "auto" ? null : LANGUAGE_MAP[language];
+  const draftStats = getTextStats(draftText);
 
   const handleLoadSample = () => {
     const targetCode: SupportedLangCode = language === "auto" ? "en" : language;
     setDraftText(LANGUAGE_MAP[targetCode].samplePolish);
     setErrorMsg(null);
+  };
+
+  const handleMobileCopy = async () => {
+    const text = result?.polishedText;
+    if (!text?.trim()) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setMobileCopied(true);
+      window.setTimeout(() => setMobileCopied(false), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
   };
 
   const handlePolish = async () => {
@@ -72,12 +96,6 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
 
     setIsLoading(true);
     setErrorMsg(null);
-
-    if (window.innerWidth < 768) {
-      window.setTimeout(() => {
-        outputCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }, 120);
-    }
 
     try {
       const response = await fetch("/api/polish", {
@@ -130,39 +148,31 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
     }
   };
 
+  const mobilePresetShortLabel = (id: PolishPreset) =>
+    id === "grammar" ? "Grammar" : id === "flow" ? "Natural Flow" : "Executive";
+
   return (
-    <div>
+    <div className="flex h-full min-h-0 flex-col md:block md:h-auto">
       {errorMsg && <ClayToast message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
 
       {/* Mobile Compact Polish Controls (< md) */}
-      <div className="clay-card-latte mb-4 space-y-3 p-3.5 md:hidden">
+      <div className="clay-card-latte mb-2.5 shrink-0 space-y-2 p-2.5 md:hidden">
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#7A5B47]">
-              Polish Preset
-            </span>
-            <p className="truncate text-xs font-medium text-[#2C1A12]">
-              {POLISH_PRESETS.find((p) => p.id === preset)?.label}
-            </p>
-          </div>
-
+          <span className="text-[11px] font-semibold text-[#6B4B39]">
+            Preset &amp; Draft Script
+          </span>
           <button
             type="button"
             onClick={() => setLangSheetOpen(true)}
-            className="clay-pill flex min-h-[44px] shrink-0 items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#2C1A12]"
+            className="clay-pill flex min-h-[34px] shrink-0 items-center gap-1.5 px-3 py-1 text-[11px] font-semibold text-[#2C1A12]"
           >
-            <Globe className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
+            <Globe className="h-3 w-3 text-[#C86D51]" aria-hidden="true" />
             <span>{selectedLangMeta ? selectedLangMeta.name : "Auto-Detect"}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#6B4B39]" aria-hidden="true" />
+            <ChevronDown className="h-3 w-3 text-[#6B4B39]" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Horizontal Swipeable Preset Chips */}
-        <div
-          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 pt-0.5"
-          role="group"
-          aria-label="Polish presets"
-        >
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Polish presets">
           {POLISH_PRESETS.map((item) => {
             const active = preset === item.id;
             return (
@@ -172,9 +182,9 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
                 onClick={() => setPreset(item.id)}
                 className={`${
                   active ? "clay-pill-active" : "clay-pill text-[#4A2E21]"
-                } min-h-[44px] px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0`}
+                } min-h-[36px] px-2 py-1 text-[11px] font-semibold whitespace-nowrap`}
               >
-                {item.label}
+                {mobilePresetShortLabel(item.id)}
               </button>
             );
           })}
@@ -247,17 +257,53 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Side-by-Side Draft & Polished Edition Panels */}
-      <div className="grid grid-cols-1 items-stretch gap-4 md:gap-6 lg:grid-cols-2">
+      {/* Adaptive Split: 50/50 vertical on mobile, side-by-side on desktop */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-2 gap-2.5 md:grid-cols-2 md:grid-rows-none md:items-stretch md:gap-6">
         {/* Rough Draft Panel */}
-        <div className="clay-card flex min-w-0 flex-col justify-between p-4 sm:p-6 md:p-7">
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-3 md:mb-4">
-              <div>
-                <span className="text-[11px] font-semibold text-[#6B4B39] md:text-xs">
-                  Unedited Input
+        <div className="clay-card flex min-h-0 min-w-0 flex-col justify-between p-3 sm:p-5 md:p-7">
+          <div className="flex min-h-0 flex-1 flex-col md:block md:flex-none">
+            {/* Mobile Compact Header */}
+            <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 md:hidden">
+              <div className="flex items-center gap-2">
+                <span className="font-display text-sm font-semibold text-[#2C1A12]">
+                  Rough Draft
                 </span>
-                <h2 className="font-display text-lg font-semibold text-[#2C1A12] md:text-xl">
+                {inputIsRtl && (
+                  <span className="clay-badge-crema px-2 py-0.5 text-[10px] font-semibold text-[#C86D51]">
+                    RTL
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleLoadSample}
+                  className="clay-pill inline-flex min-h-[32px] items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#4A2E21]"
+                >
+                  <Sparkles className="h-3 w-3 text-[#C86D51]" aria-hidden="true" />
+                  <span>Sample</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftText("");
+                    setResult(null);
+                    setErrorMsg(null);
+                  }}
+                  disabled={!draftText}
+                  className="clay-pill inline-flex min-h-[32px] items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#4A2E21] disabled:opacity-45"
+                >
+                  <Eraser className="h-3 w-3" aria-hidden="true" />
+                  <span>Clear</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Header */}
+            <div className="mb-4 hidden items-center justify-between gap-3 md:flex">
+              <div>
+                <span className="text-xs font-semibold text-[#6B4B39]">Unedited Input</span>
+                <h2 className="font-display text-xl font-semibold text-[#2C1A12]">
                   Rough Draft
                   {selectedLangMeta && (
                     <span className="font-normal text-[#7A5B47]"> · {selectedLangMeta.name}</span>
@@ -272,7 +318,7 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
               )}
             </div>
 
-            <div className="clay-textarea-well p-3.5 sm:p-4">
+            <div className="clay-textarea-well flex min-h-0 flex-1 flex-col p-2.5 md:block md:flex-none md:p-4">
               <textarea
                 value={draftText}
                 onChange={(e) => setDraftText(e.target.value)}
@@ -280,19 +326,44 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
                 dir={inputIsRtl ? "rtl" : "ltr"}
                 placeholder={
                   selectedLangMeta
-                    ? `Paste rough ${selectedLangMeta.name} text here to polish...`
-                    : "Paste rough, unedited text in Mandarin, English, Urdu, Irish, German, Korean, or Russian..."
+                    ? `Paste rough ${selectedLangMeta.name} text here...`
+                    : "Paste rough, unedited text here..."
                 }
-                rows={6}
                 aria-label="Rough draft text to polish"
-                className={`min-h-[150px] w-full resize-y bg-transparent text-base leading-relaxed text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none md:min-h-[200px] ${
+                className={`min-h-0 flex-1 w-full resize-none bg-transparent text-base leading-relaxed text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none md:min-h-[200px] md:resize-y ${
                   inputIsRtl ? "font-urdu text-right" : "text-left"
                 }`}
               />
             </div>
           </div>
 
-          <div>
+          {/* Mobile Compact Footer */}
+          <div className="mt-2 flex shrink-0 items-center justify-between gap-2 md:hidden">
+            <span className="font-mono-tabular text-[11px] font-medium text-[#6B4B39]">
+              {draftStats.words}w · {draftStats.chars}c
+            </span>
+            <button
+              type="button"
+              onClick={handlePolish}
+              disabled={isLoading || !draftText.trim()}
+              className="clay-btn-espresso inline-flex min-h-[40px] items-center justify-center gap-2 px-5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>Polishing...</span>
+                </>
+              ) : (
+                <>
+                  <Feather className="h-3.5 w-3.5 text-[#D99B52]" aria-hidden="true" />
+                  <span>Polish Text</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Desktop Action Bar & CTA */}
+          <div className="hidden md:block">
             <PanelActionBar
               text={draftText}
               onClear={() => {
@@ -306,16 +377,24 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
               }
             />
 
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="hidden text-xs text-[#7A5B47] md:inline">
-                Tip: Press Ctrl / ⌘ + Enter to polish
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <span className="text-xs text-[#7A5B47]">
+                Ctrl / ⌘ + Enter to polish · Built by{" "}
+                <a
+                  href={DEVELOPER_PROFILE.portfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#B95E43] underline decoration-[#C86D51]/40 underline-offset-2 hover:text-[#2C1A12]"
+                >
+                  {DEVELOPER_PROFILE.name}
+                </a>
               </span>
 
               <button
                 type="button"
                 onClick={handlePolish}
                 disabled={isLoading || !draftText.trim()}
-                className="clay-btn-espresso inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto md:min-h-[44px] md:py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+                className="clay-btn-espresso inline-flex min-h-[44px] items-center justify-center gap-2.5 px-6 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
               >
                 {isLoading ? (
                   <>
@@ -334,17 +413,56 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
         </div>
 
         {/* Polished Output + What Changed Summary */}
-        <div
-          ref={outputCardRef}
-          className="clay-card flex min-w-0 flex-col justify-between p-4 sm:p-6 md:p-7"
-        >
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-3 md:mb-4">
-              <div>
-                <span className="text-[11px] font-semibold text-[#6B4B39] md:text-xs">
-                  Editorial Output
+        <div className="clay-card flex min-h-0 min-w-0 flex-col justify-between p-3 sm:p-5 md:p-7">
+          <div className="flex min-h-0 flex-1 flex-col md:block md:flex-none">
+            {/* Mobile Compact Header */}
+            <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 md:hidden">
+              <div className="flex items-center gap-2">
+                <span className="font-display text-sm font-semibold text-[#2C1A12]">
+                  Polished
+                  {outputLangCode ? ` · ${LANGUAGE_MAP[outputLangCode].name}` : ""}
                 </span>
-                <h2 className="font-display text-lg font-semibold text-[#2C1A12] md:text-xl">
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {result && result.changes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setChangesSheetOpen(true)}
+                    className="clay-pill inline-flex min-h-[32px] items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#6B7D5C]"
+                  >
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Edits ({result.changes.length})</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleMobileCopy}
+                  disabled={!result?.polishedText}
+                  className={`${
+                    mobileCopied ? "clay-badge-sage" : "clay-pill text-[#2C1A12]"
+                  } inline-flex min-h-[32px] items-center gap-1 px-3 py-1 text-[11px] font-semibold disabled:opacity-45`}
+                >
+                  {mobileCopied ? (
+                    <>
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                      <span>Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Header */}
+            <div className="mb-4 hidden items-center justify-between gap-3 md:flex">
+              <div>
+                <span className="text-xs font-semibold text-[#6B4B39]">Editorial Output</span>
+                <h2 className="font-display text-xl font-semibold text-[#2C1A12]">
                   Polished Edition
                   {outputLangCode && (
                     <span className="font-normal text-[#7A5B47]">
@@ -362,7 +480,7 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
               )}
             </div>
 
-            <div className="clay-inset min-h-[168px] p-4 sm:p-5 md:min-h-[232px]">
+            <div className="clay-inset min-h-0 flex-1 overflow-y-auto p-3 md:min-h-[232px] md:flex-none md:overflow-visible md:p-5">
               {isLoading ? (
                 <EspressoSkeleton
                   label={
@@ -381,22 +499,32 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
                   {result.polishedText}
                 </div>
               ) : (
-                <div className="flex h-full min-h-[132px] flex-col items-center justify-center text-center md:min-h-[188px]">
-                  <Sparkles className="mb-2 h-6 w-6 text-[#C86D51]" aria-hidden="true" />
-                  <p className="font-display text-base font-medium text-[#6B4B39]">
+                <div className="flex h-full flex-col items-center justify-center text-center md:min-h-[188px]">
+                  <Sparkles className="mb-1.5 h-5 w-5 text-[#C86D51] md:mb-2 md:h-6 md:w-6" aria-hidden="true" />
+                  <p className="font-display text-sm font-medium text-[#6B4B39] md:text-base">
                     Clean Copy Awaits
                   </p>
-                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#8C6A55]">
-                    Choose a polish preset, paste your rough text, and review both the refined copy
-                    and a clear summary of edits.
+                  <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[#8C6A55] md:text-xs">
+                    Choose a preset, paste rough text above, and tap Polish Text.
+                  </p>
+                  <p className="mt-2.5 text-[10px] font-medium text-[#7A5B47] md:text-[11px]">
+                    Demo by {DEVELOPER_PROFILE.name} ({DEVELOPER_PROFILE.age}, Lahore) ·{" "}
+                    <a
+                      href={DEVELOPER_PROFILE.portfolioUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#B95E43] underline decoration-[#C86D51]/40 underline-offset-2"
+                    >
+                      {DEVELOPER_PROFILE.portfolioDisplay}
+                    </a>
                   </p>
                 </div>
               )}
             </div>
 
-            {/* What Changed Summary */}
+            {/* Desktop What Changed Summary */}
             {!isLoading && result && result.changes.length > 0 && (
-              <div className="clay-card-latte mt-4 rounded-[22px] p-4">
+              <div className="clay-card-latte mt-4 hidden rounded-[22px] p-4 md:block">
                 <div className="mb-2.5 flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-[#6B7D5C]" aria-hidden="true" />
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-[#4A2E21]">
@@ -421,11 +549,13 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
             )}
           </div>
 
-          <PanelActionBar
-            text={result?.polishedText ?? ""}
-            onClear={result ? () => setResult(null) : undefined}
-            readOnly
-          />
+          <div className="hidden md:block">
+            <PanelActionBar
+              text={result?.polishedText ?? ""}
+              onClear={result ? () => setResult(null) : undefined}
+              readOnly
+            />
+          </div>
         </div>
       </div>
 
@@ -444,7 +574,7 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
           }}
           className={`${
             language === "auto" ? "clay-pill-active" : "clay-pill text-[#2C1A12]"
-          } flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left`}
+          } flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left`}
         >
           <div>
             <span className="block text-sm font-bold">Auto-Detect</span>
@@ -465,7 +595,7 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
               }}
               className={`${
                 isSelected ? "clay-pill-active" : "clay-pill text-[#2C1A12]"
-              } flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left`}
+              } flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left`}
             >
               <div className="flex items-center gap-3">
                 <span className="text-sm font-bold">{lang.name}</span>
@@ -477,6 +607,26 @@ export const PolishWorkspace: React.FC<PolishWorkspaceProps> = ({
             </button>
           );
         })}
+      </MobileBottomSheet>
+
+      {/* Mobile What Changed Bottom Sheet */}
+      <MobileBottomSheet
+        open={changesSheetOpen}
+        title="What Changed"
+        subtitle="Editorial improvements applied to your draft"
+        onClose={() => setChangesSheetOpen(false)}
+      >
+        <ul className="space-y-2.5">
+          {(result?.changes ?? []).map((change, index) => (
+            <li
+              key={`${index}-${change.slice(0, 16)}`}
+              className="clay-inset flex items-start gap-2.5 rounded-2xl p-3.5 text-sm leading-relaxed text-[#2C1A12]"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#6B7D5C]" aria-hidden="true" />
+              <span>{change}</span>
+            </li>
+          ))}
+        </ul>
       </MobileBottomSheet>
     </div>
   );
