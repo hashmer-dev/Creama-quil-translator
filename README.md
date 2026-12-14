@@ -5,7 +5,7 @@ A translator web application built for **Creama & Quil**.
 ## Live Demo
 
 Test the translator live here:  
-**[https://creama-&-quil.vercel.app](https://creama-&-quil.vercel.app)**
+**[[https://creama-&-quil.vercel.app](https://creama-quil-translator-seven.vercel.app/)]([https://creama-&-](https://creama-quil-translator-seven.vercel.app/)quil.vercel.app)**
 
 ## Deployment & Configuration
 
