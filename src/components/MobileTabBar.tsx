@@ -30,7 +30,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
       aria-label="Mobile app navigation"
       className="clay-bottom-dock shrink-0 border-t border-[#2C1A12]/10 md:hidden"
     >
-      <div className="mx-auto grid h-[60px] max-w-md grid-cols-4 items-center px-1.5">
+      <div className="mx-auto grid h-[50px] max-w-md grid-cols-4 items-center px-1.5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -40,17 +40,17 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
               type="button"
               onClick={() => onChangeTab(tab.id)}
               aria-current={isActive ? "page" : undefined}
-              className="relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+              className="relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
             >
               <span
-                className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 ${
+                className={`relative flex h-6 w-11 items-center justify-center rounded-full transition-colors duration-150 ${
                   isActive ? "clay-pill-active" : "text-[#6B4B39]"
                 }`}
               >
-                <Icon className="h-[18px] w-[18px]" aria-hidden={true} />
+                <Icon className="h-4 w-4" aria-hidden={true} />
                 {tab.id === "history" && historyCount > 0 && (
                   <span
-                    className={`font-mono-tabular absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+                    className={`font-mono-tabular absolute -right-1 -top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-1 text-[9px] font-bold ${
                       isActive
                         ? "bg-[#2C1A12] text-[#FFFBF5]"
                         : "bg-[#C86D51] text-[#FFFBF5]"

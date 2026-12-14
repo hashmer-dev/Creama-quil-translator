@@ -128,16 +128,16 @@ export default function App() {
     <div className="relative flex h-[100dvh] flex-col overflow-hidden text-[#2C1A12] md:block md:h-auto md:min-h-screen md:overflow-visible">
       <BackdropCanvas />
 
-      <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-3 pb-2 pt-2.5 sm:px-6 md:block md:flex-none md:px-6 md:pb-16 md:pt-8 lg:px-10">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-2.5 pb-1.5 pt-1.5 sm:px-5 md:block md:flex-none md:px-6 md:pb-16 md:pt-8 lg:px-10">
         {/* Compact Mobile App Header (< md) */}
-        <header className="mb-2 flex h-11 shrink-0 items-center justify-between gap-2 md:hidden">
-          <a href="/" className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+        <header className="mb-1.5 flex h-9 shrink-0 items-center justify-between gap-2 md:hidden">
+          <a href="/" className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
             <img
               src="/favicon.png"
               alt="Crema & Quill app icon"
-              className="h-8 w-8 shrink-0 rounded-xl shadow-sm"
+              className="h-7 w-7 shrink-0 rounded-lg shadow-sm"
             />
-            <span className="font-display truncate text-base font-bold tracking-tight text-[#2C1A12] sm:text-lg">
+            <span className="font-display truncate text-sm font-bold tracking-tight text-[#2C1A12] sm:text-base">
               Crema &amp; Quill
             </span>
           </a>
@@ -147,12 +147,12 @@ export default function App() {
               type="button"
               onClick={() => setCreditsOpen(true)}
               aria-label={`Developer credits: ${DEVELOPER_PROFILE.name}`}
-              className="clay-pill inline-flex min-h-[34px] items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-[#2C1A12] whitespace-nowrap"
+              className="clay-pill inline-flex min-h-[28px] items-center gap-1 px-2.5 py-0.5 text-[10px] font-semibold text-[#2C1A12] whitespace-nowrap"
             >
               <Code2 className="h-3 w-3 text-[#C86D51]" aria-hidden="true" />
               <span>{DEVELOPER_PROFILE.name}</span>
             </button>
-            <span className="clay-badge-crema hidden px-2.5 py-1 text-[10px] font-semibold text-[#4A2E21] whitespace-nowrap sm:inline-flex">
+            <span className="clay-badge-crema hidden px-2.5 py-0.5 text-[10px] font-semibold text-[#4A2E21] whitespace-nowrap sm:inline-flex">
               {mobileScreenTitle}
             </span>
           </div>
@@ -481,14 +481,14 @@ export default function App() {
       </div>
 
       {/* Slim Always-Visible Mobile Portfolio Credit Bar (< md) */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#2C1A12]/10 bg-[#EFE4D4]/90 px-3 py-1 text-[10px] text-[#4A2E21] md:hidden">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#2C1A12]/10 bg-[#EFE4D4]/90 px-2.5 py-0.5 text-[10px] leading-tight text-[#4A2E21] md:hidden">
         <button
           type="button"
           onClick={() => setCreditsOpen(true)}
           className="truncate text-left font-medium text-[#2C1A12]"
         >
-          Built by <span className="font-bold">{DEVELOPER_PROFILE.name}</span> · Age{" "}
-          {DEVELOPER_PROFILE.age} · Lahore
+          By <span className="font-bold">{DEVELOPER_PROFILE.name}</span> · {DEVELOPER_PROFILE.age} ·
+          Lahore
         </button>
         <a
           href={DEVELOPER_PROFILE.portfolioUrl}

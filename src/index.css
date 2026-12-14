@@ -107,6 +107,23 @@
     0 0 0 3px rgba(200, 109, 81, 0.28);
 }
 
+@media (max-width: 767px) {
+  .clay-card,
+  .clay-card-latte {
+    border-radius: 18px;
+    box-shadow:
+      6px 6px 14px rgba(44, 26, 18, 0.1),
+      -3px -3px 10px rgba(255, 255, 255, 0.7),
+      inset 3px 3px 6px rgba(255, 255, 255, 0.84),
+      inset -3px -3px 7px rgba(44, 26, 18, 0.07);
+  }
+
+  .clay-inset,
+  .clay-textarea-well {
+    border-radius: 14px;
+  }
+}
+
 .clay-pill {
   background: linear-gradient(145deg, #fffcf6 0%, #f3e8d8 100%);
   border-radius: 9999px;

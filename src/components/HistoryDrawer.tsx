@@ -42,20 +42,20 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
       className={mobileView ? "flex h-full min-h-0 flex-col" : "mt-10"}
     >
       <div
-        className={`clay-card p-4 sm:p-6 md:p-7 ${
+        className={`clay-card p-3 sm:p-5 md:p-7 ${
           mobileView ? "flex min-h-0 flex-1 flex-col" : ""
         }`}
       >
-        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 md:mb-5">
-          <div className="flex items-center gap-3">
-            <div className="clay-pill flex h-10 w-10 items-center justify-center text-[#C86D51]">
-              <History className="h-4.5 w-4.5" aria-hidden="true" />
+        <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 md:mb-5">
+          <div className="flex items-center gap-2.5">
+            <div className="clay-pill flex h-8 w-8 items-center justify-center text-[#C86D51] md:h-10 md:w-10">
+              <History className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="font-display text-lg font-semibold text-[#2C1A12] md:text-xl">
+              <h2 className="font-display text-base font-semibold text-[#2C1A12] md:text-xl">
                 Recent Studio History
               </h2>
-              <p className="text-xs text-[#6B4B39]">
+              <p className="text-[11px] text-[#6B4B39] md:text-xs">
                 Last 5 sessions saved locally · tap to reload
               </p>
             </div>
@@ -65,7 +65,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
             <button
               type="button"
               onClick={onClearHistory}
-              className="clay-pill inline-flex min-h-[40px] md:min-h-[38px] items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#4A2E21] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+              className="clay-pill inline-flex min-h-[32px] md:min-h-[38px] items-center gap-1.5 px-3 py-1 md:px-3.5 md:py-1.5 text-xs font-semibold text-[#4A2E21] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
             >
               <Trash2 className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
               <span>Clear</span>

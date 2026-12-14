@@ -42,7 +42,7 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
   const [output, setOutput] = useState<TranslateApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [sheetTarget, setSheetTarget] = useState<"source" | "target" | null>(null);
+  const [sheetTarget, setSheetTarget] = useState<"source" | "target" | "tone" | null>(null);
   const [mobileCopied, setMobileCopied] = useState(false);
 
   useEffect(() => {
@@ -196,76 +196,53 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
   };
 
   const activeSheetCode = sheetTarget === "source" ? sourceLang : targetLang;
+  const activeToneLabel = TONE_OPTIONS.find((t) => t.id === tone)?.label.split(" ")[0] ?? "Natural";
 
   return (
     <div className="flex h-full min-h-0 flex-col md:block md:h-auto">
       {errorMsg && <ClayToast message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
 
-      {/* Mobile App Language & Tone Bar (< md) */}
-      <div className="clay-card-latte mb-2.5 shrink-0 p-2.5 md:hidden">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      {/* Mobile Single-Row Compact Language & Tone Bar (< md) */}
+      <div className="clay-card-latte mb-1.5 shrink-0 p-1.5 md:hidden">
+        <div className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-1.5">
           <button
             type="button"
             onClick={() => setSheetTarget("source")}
             aria-label={`Source language: ${sourceMeta.name}. Tap to change`}
-            className="clay-pill flex min-h-[42px] items-center justify-between gap-1.5 px-3 py-1.5 text-left"
+            className="clay-pill flex min-h-[34px] min-w-0 items-center justify-between gap-1 px-2.5 py-1 text-left"
           >
-            <div className="min-w-0">
-              <span className="block text-[9px] font-semibold uppercase tracking-wide text-[#7A5B47]">
-                From
-              </span>
-              <span className="block truncate text-xs font-bold text-[#2C1A12]">
-                {sourceMeta.name}
-              </span>
-            </div>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#C86D51]" aria-hidden="true" />
+            <span className="truncate text-[11px] font-bold text-[#2C1A12]">{sourceMeta.name}</span>
+            <ChevronDown className="h-3 w-3 shrink-0 text-[#C86D51]" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={handleSwapLanguages}
             aria-label="Swap languages and text"
-            className="clay-btn-caramel flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#2C1A12]"
+            className="clay-btn-caramel flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#2C1A12]"
           >
-            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={() => setSheetTarget("target")}
             aria-label={`Target language: ${targetMeta.name}. Tap to change`}
-            className="clay-pill flex min-h-[42px] items-center justify-between gap-1.5 px-3 py-1.5 text-left"
+            className="clay-pill flex min-h-[34px] min-w-0 items-center justify-between gap-1 px-2.5 py-1 text-left"
           >
-            <div className="min-w-0">
-              <span className="block text-[9px] font-semibold uppercase tracking-wide text-[#7A5B47]">
-                To
-              </span>
-              <span className="block truncate text-xs font-bold text-[#2C1A12]">
-                {targetMeta.name}
-              </span>
-            </div>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#C86D51]" aria-hidden="true" />
+            <span className="truncate text-[11px] font-bold text-[#2C1A12]">{targetMeta.name}</span>
+            <ChevronDown className="h-3 w-3 shrink-0 text-[#C86D51]" aria-hidden="true" />
           </button>
-        </div>
 
-        {/* 3-Column Equal Tone Selector — fits 375px with zero scroll */}
-        <div className="mt-2 grid grid-cols-3 gap-1.5" role="group" aria-label="Translation tone">
-          {TONE_OPTIONS.map((option) => {
-            const active = tone === option.id;
-            const shortLabel = option.label.split(" ")[0];
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setTone(option.id)}
-                className={`${
-                  active ? "clay-pill-active" : "clay-pill text-[#4A2E21]"
-                } min-h-[34px] px-2 py-1 text-[11px] font-semibold whitespace-nowrap`}
-              >
-                {shortLabel}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => setSheetTarget("tone")}
+            aria-label={`Tone: ${activeToneLabel}. Tap to change`}
+            className="clay-pill-active flex min-h-[34px] shrink-0 items-center gap-1 px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap"
+          >
+            <span>{activeToneLabel}</span>
+            <ChevronDown className="h-3 w-3 shrink-0 opacity-90" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -300,29 +277,29 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
       </div>
 
       {/* Adaptive Dual-Pane Clay Workspace: 50/50 vertical split on mobile, side-by-side on desktop */}
-      <div className="relative grid min-h-0 flex-1 grid-cols-1 grid-rows-2 gap-2.5 md:grid-cols-2 md:grid-rows-none md:items-stretch md:gap-6">
+      <div className="relative grid min-h-0 flex-1 grid-cols-1 grid-rows-2 gap-1.5 md:grid-cols-2 md:grid-rows-none md:items-stretch md:gap-6">
         {/* Source Language Panel */}
-        <div className="clay-card flex min-h-0 min-w-0 flex-col justify-between p-3 sm:p-5 md:p-7">
+        <div className="clay-card flex min-h-0 min-w-0 flex-col justify-between p-2 sm:p-4 md:p-7">
           <div className="flex min-h-0 flex-1 flex-col md:block md:flex-none">
             {/* Mobile Compact Header */}
-            <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 md:hidden">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-sm font-semibold text-[#2C1A12]">
-                  {sourceMeta.name}
+            <div className="mb-1 flex shrink-0 items-center justify-between gap-2 md:hidden">
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-xs font-semibold text-[#2C1A12]">
+                  From · {sourceMeta.name}
                 </span>
                 {sourceMeta.dir === "rtl" && (
-                  <span className="clay-badge-crema px-2 py-0.5 text-[10px] font-semibold text-[#C86D51]">
+                  <span className="clay-badge-crema px-1.5 py-0.5 text-[9px] font-semibold text-[#C86D51]">
                     RTL
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={handleLoadSample}
-                  className="clay-pill inline-flex min-h-[32px] items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#4A2E21]"
+                  className="clay-pill inline-flex min-h-[26px] items-center gap-1 px-2 py-0.5 text-[10px] font-semibold text-[#4A2E21]"
                 >
-                  <Sparkles className="h-3 w-3 text-[#C86D51]" aria-hidden="true" />
+                  <Sparkles className="h-2.5 w-2.5 text-[#C86D51]" aria-hidden="true" />
                   <span>Sample</span>
                 </button>
                 <button
@@ -330,9 +307,9 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
                   onClick={handleClearSource}
                   disabled={!sourceText}
                   aria-label="Clear source text"
-                  className="clay-pill inline-flex min-h-[32px] items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#4A2E21] disabled:opacity-45"
+                  className="clay-pill inline-flex min-h-[26px] items-center gap-1 px-2 py-0.5 text-[10px] font-semibold text-[#4A2E21] disabled:opacity-45"
                 >
-                  <Eraser className="h-3 w-3" aria-hidden="true" />
+                  <Eraser className="h-2.5 w-2.5" aria-hidden="true" />
                   <span>Clear</span>
                 </button>
               </div>
@@ -384,7 +361,7 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
             </div>
 
             {/* Textarea Well */}
-            <div className="clay-textarea-well flex min-h-0 flex-1 flex-col p-2.5 md:block md:flex-none md:p-4">
+            <div className="clay-textarea-well flex min-h-0 flex-1 flex-col p-2 md:block md:flex-none md:p-4">
               <textarea
                 value={sourceText}
                 onChange={(e) => setSourceText(e.target.value)}
@@ -393,7 +370,7 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
                 lang={sourceMeta.code}
                 placeholder={sourceMeta.placeholder}
                 aria-label={`Source text in ${sourceMeta.name}`}
-                className={`min-h-0 flex-1 w-full resize-none bg-transparent text-base leading-relaxed text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none md:min-h-[200px] md:resize-y ${
+                className={`min-h-0 flex-1 w-full resize-none bg-transparent text-sm leading-snug text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none md:min-h-[200px] md:resize-y md:text-base md:leading-relaxed ${
                   sourceMeta.dir === "rtl" ? "text-right" : "text-left"
                 } ${sourceMeta.fontClass}`}
               />
@@ -401,24 +378,24 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
           </div>
 
           {/* Mobile Compact Footer */}
-          <div className="mt-2 flex shrink-0 items-center justify-between gap-2 md:hidden">
-            <span className="font-mono-tabular text-[11px] font-medium text-[#6B4B39]">
+          <div className="mt-1.5 flex shrink-0 items-center justify-between gap-2 md:hidden">
+            <span className="font-mono-tabular text-[10px] font-medium text-[#6B4B39]">
               {sourceStats.words}w · {sourceStats.chars}c
             </span>
             <button
               type="button"
               onClick={handleTranslate}
               disabled={isLoading || !sourceText.trim()}
-              className="clay-btn-espresso inline-flex min-h-[40px] items-center justify-center gap-2 px-5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+              className="clay-btn-espresso inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-[14px] px-3.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                   <span>Translating...</span>
                 </>
               ) : (
                 <>
-                  <Send className="h-3.5 w-3.5 text-[#D99B52]" aria-hidden="true" />
+                  <Send className="h-3 w-3 text-[#D99B52]" aria-hidden="true" />
                   <span>Translate</span>
                 </>
               )}
@@ -483,16 +460,16 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
         </div>
 
         {/* Target Language Panel */}
-        <div className="clay-card flex min-h-0 min-w-0 flex-col justify-between p-3 sm:p-5 md:p-7">
+        <div className="clay-card flex min-h-0 min-w-0 flex-col justify-between p-2 sm:p-4 md:p-7">
           <div className="flex min-h-0 flex-1 flex-col md:block md:flex-none">
             {/* Mobile Compact Header */}
-            <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 md:hidden">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-sm font-semibold text-[#2C1A12]">
-                  {targetMeta.name}
+            <div className="mb-1 flex shrink-0 items-center justify-between gap-2 md:hidden">
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-xs font-semibold text-[#2C1A12]">
+                  To · {targetMeta.name}
                 </span>
                 {targetMeta.dir === "rtl" && (
-                  <span className="clay-badge-crema px-2 py-0.5 text-[10px] font-semibold text-[#C86D51]">
+                  <span className="clay-badge-crema px-1.5 py-0.5 text-[9px] font-semibold text-[#C86D51]">
                     RTL
                   </span>
                 )}
@@ -504,16 +481,16 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
                 disabled={!output?.translatedText}
                 className={`${
                   mobileCopied ? "clay-badge-sage" : "clay-pill text-[#2C1A12]"
-                } inline-flex min-h-[32px] items-center gap-1 px-3 py-1 text-[11px] font-semibold disabled:opacity-45`}
+                } inline-flex min-h-[26px] items-center gap-1 px-2.5 py-0.5 text-[10px] font-semibold disabled:opacity-45`}
               >
                 {mobileCopied ? (
                   <>
-                    <Check className="h-3 w-3" aria-hidden="true" />
+                    <Check className="h-2.5 w-2.5" aria-hidden="true" />
                     <span>Copied!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    <Copy className="h-2.5 w-2.5" aria-hidden="true" />
                     <span>Copy</span>
                   </>
                 )}
@@ -566,7 +543,7 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
             </div>
 
             {/* Output Well */}
-            <div className="clay-inset min-h-0 flex-1 overflow-y-auto p-3 md:min-h-[232px] md:flex-none md:overflow-visible md:p-5">
+            <div className="clay-inset min-h-0 flex-1 overflow-y-auto p-2.5 md:min-h-[232px] md:flex-none md:overflow-visible md:p-5">
               {isLoading ? (
                 <EspressoSkeleton
                   label={
@@ -576,11 +553,11 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
                   }
                 />
               ) : output?.translatedText ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div
                     dir={targetMeta.dir}
                     lang={targetMeta.code}
-                    className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-base leading-relaxed text-[#2C1A12] ${
+                    className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-snug text-[#2C1A12] md:text-base md:leading-relaxed ${
                       targetMeta.dir === "rtl" ? "text-right" : "text-left"
                     } ${targetMeta.fontClass}`}
                   >
@@ -589,7 +566,7 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
 
                   {/* Mobile inline transliteration / note inside scrollable well */}
                   {(output.transliteration || output.linguisticNote) && (
-                    <div className="space-y-1.5 border-t border-[#2C1A12]/10 pt-2.5 text-xs text-[#4A2E21] md:hidden">
+                    <div className="space-y-1 border-t border-[#2C1A12]/10 pt-2 text-[11px] text-[#4A2E21] md:hidden">
                       {output.transliteration && (
                         <p className="break-words [overflow-wrap:anywhere]">
                           <span className="font-semibold text-[#C86D51]">Pronunciation: </span>
@@ -607,14 +584,14 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
                 </div>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center text-center md:min-h-[192px]">
-                  <p className="font-display text-sm font-medium text-[#6B4B39] md:text-base">
+                  <p className="font-display text-xs font-medium text-[#6B4B39] md:text-base">
                     Ready for {targetMeta.name}
                   </p>
-                  <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[#8C6A55] md:text-xs">
-                    Enter text above or load a sample, pick your tone, and tap Translate.
+                  <p className="mt-0.5 max-w-xs text-[10px] leading-snug text-[#8C6A55] md:mt-1 md:text-xs md:leading-relaxed">
+                    Enter text above or load a sample, then tap Translate.
                   </p>
-                  <p className="mt-2.5 text-[10px] font-medium text-[#7A5B47] md:text-[11px]">
-                    Demo by {DEVELOPER_PROFILE.name} ({DEVELOPER_PROFILE.age}, Lahore) ·{" "}
+                  <p className="mt-1.5 text-[10px] font-medium text-[#7A5B47] md:mt-2.5 md:text-[11px]">
+                    By {DEVELOPER_PROFILE.name} ({DEVELOPER_PROFILE.age}, Lahore) ·{" "}
                     <a
                       href={DEVELOPER_PROFILE.portfolioUrl}
                       target="_blank"
@@ -678,51 +655,86 @@ export const TranslatorWorkspace: React.FC<TranslatorWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Mobile Language Selection Bottom Sheet */}
+      {/* Mobile Language & Tone Selection Bottom Sheet */}
       <MobileBottomSheet
         open={sheetTarget !== null}
-        title={sheetTarget === "source" ? "Select Source Language" : "Select Target Language"}
-        subtitle="Any-to-any across all 7 supported scripts"
+        title={
+          sheetTarget === "tone"
+            ? "Select Tone & Register"
+            : sheetTarget === "source"
+              ? "Select Source Language"
+              : "Select Target Language"
+        }
+        subtitle={
+          sheetTarget === "tone"
+            ? "Shape how your translation reads"
+            : "Any-to-any across all 7 supported scripts"
+        }
         onClose={() => setSheetTarget(null)}
       >
-        {LANGUAGES.map((lang) => {
-          const isSelected = lang.code === activeSheetCode;
-          return (
-            <button
-              key={lang.code}
-              type="button"
-              onClick={() => {
-                if (sheetTarget === "source") {
-                  handleSelectSource(lang.code);
-                } else if (sheetTarget === "target") {
-                  handleSelectTarget(lang.code);
-                }
-                setSheetTarget(null);
-              }}
-              className={`${
-                isSelected ? "clay-pill-active" : "clay-pill text-[#2C1A12]"
-              } flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left`}
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-bold">{lang.name}</span>
-                <span className={`text-sm opacity-80 ${lang.code === "ur" ? "font-sans" : ""}`}>
-                  {lang.nativeName}
-                </span>
-                {lang.dir === "rtl" && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      isSelected ? "bg-[#FFFBF5]/20 text-[#FFFBF5]" : "bg-[#EFE4D4] text-[#C86D51]"
-                    }`}
-                  >
-                    RTL
-                  </span>
-                )}
-              </div>
+        {sheetTarget === "tone"
+          ? TONE_OPTIONS.map((option) => {
+              const isSelected = option.id === tone;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => {
+                    setTone(option.id);
+                    setSheetTarget(null);
+                  }}
+                  className={`${
+                    isSelected ? "clay-pill-active" : "clay-pill text-[#2C1A12]"
+                  } flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left`}
+                >
+                  <div>
+                    <span className="block text-sm font-bold">{option.label}</span>
+                    <span className="block text-xs opacity-80">{option.caption}</span>
+                  </div>
+                  {isSelected && <Check className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />}
+                </button>
+              );
+            })
+          : LANGUAGES.map((lang) => {
+              const isSelected = lang.code === activeSheetCode;
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => {
+                    if (sheetTarget === "source") {
+                      handleSelectSource(lang.code);
+                    } else if (sheetTarget === "target") {
+                      handleSelectTarget(lang.code);
+                    }
+                    setSheetTarget(null);
+                  }}
+                  className={`${
+                    isSelected ? "clay-pill-active" : "clay-pill text-[#2C1A12]"
+                  } flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-bold">{lang.name}</span>
+                    <span className={`text-sm opacity-80 ${lang.code === "ur" ? "font-sans" : ""}`}>
+                      {lang.nativeName}
+                    </span>
+                    {lang.dir === "rtl" && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          isSelected
+                            ? "bg-[#FFFBF5]/20 text-[#FFFBF5]"
+                            : "bg-[#EFE4D4] text-[#C86D51]"
+                        }`}
+                      >
+                        RTL
+                      </span>
+                    )}
+                  </div>
 
-              {isSelected && <Check className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />}
-            </button>
-          );
-        })}
+                  {isSelected && <Check className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />}
+                </button>
+              );
+            })}
       </MobileBottomSheet>
     </div>
   );

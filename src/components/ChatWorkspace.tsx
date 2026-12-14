@@ -148,14 +148,14 @@ export const ChatWorkspace: React.FC = () => {
       {errorMsg && <ClayToast message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
 
       {/* Chat Controls Bar */}
-      <div className="clay-card-latte mb-2.5 shrink-0 p-2.5 sm:p-4 md:mb-6 md:space-y-3 md:p-5">
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="clay-pill flex h-9 w-9 shrink-0 items-center justify-center text-[#C86D51] md:h-10 md:w-10">
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+      <div className="clay-card-latte mb-1.5 shrink-0 p-2 sm:p-4 md:mb-6 md:space-y-3 md:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="clay-pill flex h-7 w-7 shrink-0 items-center justify-center text-[#C86D51] md:h-10 md:w-10">
+              <MessageCircle className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-display truncate text-base font-semibold text-[#2C1A12] md:text-xl">
+              <h2 className="font-display truncate text-sm font-semibold text-[#2C1A12] md:text-xl">
                 Everyday Chat
               </h2>
               <p className="hidden text-xs text-[#6B4B39] sm:block">
@@ -172,25 +172,25 @@ export const ChatWorkspace: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {/* Mobile Reply Language Trigger */}
             <button
               type="button"
               onClick={() => setLangSheetOpen(true)}
-              className="clay-pill flex min-h-[40px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2C1A12] md:hidden"
+              className="clay-pill flex min-h-[30px] items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#2C1A12] md:hidden"
             >
-              <Globe className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
+              <Globe className="h-3 w-3 text-[#C86D51]" aria-hidden="true" />
               <span>{selectedLangMeta ? selectedLangMeta.name : "Auto"}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#6B4B39]" aria-hidden="true" />
+              <ChevronDown className="h-3 w-3 text-[#6B4B39]" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={handleNewChat}
               disabled={messages.length === 0 && !isLoading}
-              className="clay-pill inline-flex min-h-[40px] md:min-h-[38px] items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#4A2E21] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+              className="clay-pill inline-flex min-h-[30px] md:min-h-[38px] items-center gap-1 px-2.5 py-1 md:px-3.5 md:py-1.5 text-[11px] md:text-xs font-semibold text-[#4A2E21] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-[#C86D51]" aria-hidden="true" />
+              <RotateCcw className="h-3 w-3 md:h-3.5 md:w-3.5 text-[#C86D51]" aria-hidden="true" />
               <span>New</span>
             </button>
           </div>
@@ -235,9 +235,9 @@ export const ChatWorkspace: React.FC = () => {
       </div>
 
       {/* Main Chat Card — fills exact remaining phone height without outer scroll */}
-      <div className="clay-card flex min-h-0 flex-1 flex-col p-3 sm:p-5 md:block md:flex-none md:p-7">
+      <div className="clay-card flex min-h-0 flex-1 flex-col p-2 sm:p-4 md:block md:flex-none md:p-7">
         {/* Inner Message Area */}
-        <div className="clay-inset flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 md:h-[420px] md:flex-none md:p-5">
+        <div className="clay-inset flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5 sm:p-4 md:h-[420px] md:flex-none md:gap-3 md:p-5">
           {messages.length === 0 ? (
             <div className="my-auto flex flex-col items-center justify-center py-2 text-center">
               <div className="clay-pill mb-2.5 flex h-10 w-10 items-center justify-center text-[#C86D51] md:mb-3 md:h-12 md:w-12">
@@ -350,8 +350,8 @@ export const ChatWorkspace: React.FC = () => {
         </div>
 
         {/* Fixed Bottom Composer inside the viewport */}
-        <div className="mt-2.5 flex shrink-0 items-center gap-2 md:mt-4">
-          <div className="clay-textarea-well min-w-0 flex-1 px-3.5 py-2.5 md:px-4 md:py-3">
+        <div className="mt-1.5 flex shrink-0 items-center gap-1.5 md:mt-4 md:gap-2">
+          <div className="clay-textarea-well min-w-0 flex-1 px-3 py-1.5 md:px-4 md:py-3">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -364,7 +364,7 @@ export const ChatWorkspace: React.FC = () => {
               }
               rows={1}
               aria-label="Chat message"
-              className={`max-h-24 w-full resize-none bg-transparent text-base leading-snug text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none ${
+              className={`max-h-20 w-full resize-none bg-transparent text-sm leading-snug text-[#2C1A12] placeholder-[#9B7A64] focus:outline-none md:max-h-24 md:text-base ${
                 inputIsRtl ? "font-urdu text-right" : "text-left"
               }`}
             />
@@ -375,13 +375,13 @@ export const ChatWorkspace: React.FC = () => {
             onClick={() => sendMessage()}
             disabled={isLoading || !input.trim()}
             aria-label="Send message"
-            className="clay-btn-espresso flex h-12 min-w-[48px] shrink-0 items-center justify-center gap-2 rounded-[20px] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
+            className="clay-btn-espresso flex h-10 min-w-[42px] shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 md:h-12 md:min-w-[48px] md:rounded-[20px] md:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C86D51]"
           >
             {isLoading ? (
-              <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
               <>
-                <Send className="h-4.5 w-4.5 text-[#D99B52]" aria-hidden="true" />
+                <Send className="h-4 w-4 text-[#D99B52]" aria-hidden="true" />
                 <span className="hidden sm:inline">Send</span>
               </>
             )}
