@@ -1,0 +1,6 @@
+{
+  "name": "Crema & Quill",
+  "description": "Espresso & Cream claymorphic AI language translator across 7 languages and editorial text-polishing studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
