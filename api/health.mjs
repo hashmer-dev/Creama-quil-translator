@@ -7,8 +7,8 @@ export default function handler(req, res) {
       return;
     }
 
-    const key = process.env.OPENROUTER_API_KEY?.trim();
-    const hasKey = Boolean(key && key !== "your_openrouter_api_key_here");
+    const key = process.env.GEMINI_API_KEY?.trim();
+    const hasKey = Boolean(key && key !== "MY_GEMINI_API_KEY");
     sendJson(res, 200, { ok: true, configured: hasKey });
   } catch (err) {
     console.error("Health route error:", err);

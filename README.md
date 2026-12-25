@@ -9,16 +9,16 @@ Test the translator live here:
 
 ## Deployment & Configuration
 
-During deployment (such as on Vercel), configure your personal OpenRouter API key using the exact environment variable name below:
+During deployment (such as on Vercel), configure your personal Gemini API key using the exact environment variable name below:
 
-- **Variable Name:** `OPENROUTER_API_KEY`
-- **Value:** Your personal OpenRouter API key
+- **Variable Name:** `GEMINI_API_KEY`
+- **Value:** Your personal Gemini API key
 
 ### Example `.env` Setup
 
-OPENROUTER_API_KEY=your_personal_openrouter_api_key_here
+GEMINI_API_KEY=your_personal_gemini_api_key_here
 
-Make sure to add `OPENROUTER_API_KEY` in your hosting platform's **Environment Variables** settings before deploying so translation requests work properly.
+Make sure to add `GEMINI_API_KEY` in your hosting platform's **Environment Variables** settings before deploying so translation requests work properly.
 
 ---
 

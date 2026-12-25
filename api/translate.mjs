@@ -1,4 +1,4 @@
-import { OpenRouterError, translateWithOpenRouter } from "./_openrouter.mjs";
+import { GeminiApiError, translateWithGemini } from "./_gemini.mjs";
 import { readJsonBody, sendJson } from "./_http.mjs";
 
 const VALID_LANGUAGES = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
@@ -38,10 +38,10 @@ export default async function handler(req, res) {
       return;
     }
 
-    const result = await translateWithOpenRouter({ text, sourceLang, targetLang, tone });
+    const result = await translateWithGemini({ text, sourceLang, targetLang, tone });
     sendJson(res, 200, result);
   } catch (err) {
-    if (err instanceof OpenRouterError) {
+    if (err instanceof GeminiApiError) {
       sendJson(res, err.status, { error: err.message, code: err.code });
       return;
     }

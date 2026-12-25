@@ -1,5 +1,6 @@
-const OPENROUTER_MODEL = "meta/muse-ember-1.1:free";
-const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { GoogleGenAI } from "@google/genai";
+
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export const LANGUAGE_NAMES = {
   zh: "Mandarin Chinese (Simplified)",
@@ -12,10 +13,12 @@ export const LANGUAGE_NAMES = {
 };
 
 const TRANSLITERATION_LANGUAGES = new Set(["zh", "ur", "ko", "ru"]);
+const VALID_LANG_CODES = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
 
 const TONE_DESCRIPTIONS = {
   natural: "Natural and idiomatic everyday phrasing that sounds fluent to a native speaker.",
-  formal: "Formal, respectful, and professional register suitable for business or official correspondence.",
+  formal:
+    "Formal, respectful, and professional register suitable for business or official correspondence.",
   casual: "Casual, warm, and conversational phrasing as used among friends.",
 };
 
@@ -28,27 +31,37 @@ const POLISH_INSTRUCTIONS = {
     "Elevate the text to a polished, confident, executive-ready professional standard suitable for business emails, leadership memos, or LinkedIn posts.",
 };
 
-const MAX_CHUNK_CHARS = 1100;
+const MAX_CHUNK_CHARS = 1800;
 
-export class OpenRouterError extends Error {
-  constructor(message, status = 500, code = "OPENROUTER_ERROR") {
+export class GeminiApiError extends Error {
+  constructor(message, status = 500, code = "GEMINI_ERROR") {
     super(message);
-    this.name = "OpenRouterError";
+    this.name = "GeminiApiError";
     this.status = status;
     this.code = code;
   }
 }
 
-function getApiKey() {
-  const key = process.env.OPENROUTER_API_KEY?.trim();
-  if (!key || key === "your_openrouter_api_key_here") {
-    throw new OpenRouterError(
-      "OPENROUTER_API_KEY is not configured. Please add your OpenRouter API key to the environment variables or Secrets panel.",
+let cachedClient = null;
+let cachedKey = null;
+
+function getClient() {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
+    throw new GeminiApiError(
+      "The Gemini API key is not configured. Please check Settings > Secrets.",
       503,
       "MISSING_API_KEY"
     );
   }
-  return key;
+  if (!cachedClient || cachedKey !== apiKey) {
+    cachedClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+    });
+    cachedKey = apiKey;
+  }
+  return cachedClient;
 }
 
 function unescapeJsonFragment(value) {
@@ -256,144 +269,185 @@ function splitIntoChunks(input, maxChars = MAX_CHUNK_CHARS) {
   return chunks.length > 0 ? chunks : [{ text: input, separatorAfter: "" }];
 }
 
-async function callOpenRouterMessages(messages, temperature = 0.25) {
-  const apiKey = getApiKey();
-  const referer =
-    process.env.APP_URL?.trim() ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+function mapGeminiError(err) {
+  if (err instanceof GeminiApiError) return err;
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 50000);
+  const status = typeof err?.status === "number" ? err.status : 502;
+  const rawMessage = err instanceof Error ? err.message : "Failed to reach Gemini API.";
 
-  try {
-    const response = await fetch(OPENROUTER_API_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "HTTP-Referer": referer,
-        "X-Title": "Crema & Quill - AI Language Studio",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: OPENROUTER_MODEL,
-        temperature,
-        max_tokens: 8192,
-        messages,
-      }),
-      signal: controller.signal,
-    });
-
-    const rawBody = await response.text();
-    let data = null;
-    try {
-      data = JSON.parse(rawBody);
-    } catch {
-      data = null;
-    }
-
-    if (!response.ok) {
-      const apiMsg =
-        data?.error?.message ||
-        (rawBody && rawBody.length < 300 ? rawBody : `OpenRouter API returned status ${response.status}.`);
-      if (response.status === 401 || response.status === 403) {
-        throw new OpenRouterError(
-          "Your OpenRouter API key was rejected. Please verify OPENROUTER_API_KEY in your environment settings.",
-          response.status,
-          "INVALID_API_KEY"
-        );
-      }
-      if (response.status === 429) {
-        throw new OpenRouterError(
-          "OpenRouter rate limit reached for this free model. Please wait a moment and try again.",
-          429,
-          "RATE_LIMITED"
-        );
-      }
-      throw new OpenRouterError(apiMsg, response.status, "UPSTREAM_ERROR");
-    }
-
-    const content = data?.choices?.[0]?.message?.content;
-    if (!content || typeof content !== "string") {
-      throw new OpenRouterError(
-        "The language model returned an empty response. Please try again.",
-        502,
-        "EMPTY_RESPONSE"
-      );
-    }
-
-    return content;
-  } catch (err) {
-    if (err instanceof OpenRouterError) {
-      throw err;
-    }
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new OpenRouterError(
-        "The request timed out. Please try again in a moment.",
-        504,
-        "TIMEOUT"
-      );
-    }
-    throw new OpenRouterError(
-      err instanceof Error ? err.message : "Failed to reach OpenRouter service.",
-      502,
-      "NETWORK_ERROR"
+  if (
+    status === 403 ||
+    /PERMISSION_DENIED|API_KEY_INVALID|invalid api key/i.test(rawMessage)
+  ) {
+    return new GeminiApiError(
+      "The Gemini API key could not be verified. Please check your key in Settings > Secrets.",
+      status === 403 ? 403 : 400,
+      "INVALID_API_KEY"
     );
-  } finally {
-    clearTimeout(timeoutId);
   }
+
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(rawMessage)) {
+    return new GeminiApiError(
+      "Gemini rate limit or quota reached. Please wait a moment and try again, or select a billing-enabled key in Settings > Secrets.",
+      429,
+      "RATE_LIMITED"
+    );
+  }
+
+  if (status === 404 || /NOT_FOUND/i.test(rawMessage)) {
+    return new GeminiApiError(
+      `The configured Gemini model (${GEMINI_MODEL}) was not found.`,
+      404,
+      "MODEL_NOT_FOUND"
+    );
+  }
+
+  return new GeminiApiError(rawMessage, status >= 400 && status < 600 ? status : 502, "UPSTREAM_ERROR");
 }
 
-async function callOpenRouter(systemPrompt, userPrompt) {
-  return callOpenRouterMessages(
-    [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    0.25
-  );
+function isRetryableError(err) {
+  const status = typeof err?.status === "number" ? err.status : 0;
+  return status === 503 || status === 500 || status === 504;
 }
+
+async function createInteractionWithRetry({ input, systemInstruction, responseFormat }) {
+  const ai = getClient();
+  const params = {
+    model: GEMINI_MODEL,
+    input,
+    system_instruction: systemInstruction,
+    generation_config: {
+      thinking_level: "minimal",
+    },
+    store: false,
+  };
+
+  if (responseFormat) {
+    params.response_format = responseFormat;
+  }
+
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const interaction = await ai.interactions.create(params);
+      const text = interaction?.output_text;
+      if (!text || typeof text !== "string" || !text.trim()) {
+        throw new GeminiApiError(
+          "The language model returned an empty response. Please try again.",
+          502,
+          "EMPTY_RESPONSE"
+        );
+      }
+      return text;
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0 && isRetryableError(err)) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        continue;
+      }
+      throw mapGeminiError(err);
+    }
+  }
+
+  throw mapGeminiError(lastErr);
+}
+
+const TRANSLATE_SCHEMA = {
+  type: "object",
+  properties: {
+    translatedText: {
+      type: "string",
+      description: "The complete translation in the target language.",
+    },
+    transliteration: {
+      type: "string",
+      description:
+        "Romanization, pinyin, or Latin transliteration of the complete translation when requested; otherwise empty string.",
+    },
+    linguisticNote: {
+      type: "string",
+      description:
+        "One brief 1-sentence note on nuance or register choice when helpful; otherwise empty string.",
+    },
+  },
+  required: ["translatedText", "transliteration", "linguisticNote"],
+};
+
+const POLISH_SCHEMA = {
+  type: "object",
+  properties: {
+    polishedText: {
+      type: "string",
+      description: "The complete polished text in the original language.",
+    },
+    detectedLanguage: {
+      type: "string",
+      description: "One of: zh, en, ur, ga, de, ko, ru.",
+    },
+    changes: {
+      type: "array",
+      items: { type: "string" },
+      description: "2 to 5 concise bullet points in English describing what changed.",
+    },
+  },
+  required: ["polishedText", "detectedLanguage", "changes"],
+};
 
 async function translateSingleChunk({ text, sourceLang, targetLang, tone, includeNote }) {
   const sourceName = LANGUAGE_NAMES[sourceLang];
   const targetName = LANGUAGE_NAMES[targetLang];
   const needsTransliteration = TRANSLITERATION_LANGUAGES.has(targetLang);
 
-  const systemPrompt = [
+  const systemInstruction = [
     "You are an expert literary and technical translator fluent in Mandarin Chinese, English, Urdu, Irish (Gaeilge), German, Korean, and Russian.",
     `Translate strictly and COMPLETELY from ${sourceName} to ${targetName}.`,
     `Register & Tone requirement: ${TONE_DESCRIPTIONS[tone]}`,
-    "Critical Rules:",
-    "1. Translate EVERY sentence and paragraph completely from beginning to end. NEVER summarize, omit, abridge, or truncate any part of the text.",
-    "2. Preserve all meaning, formatting, paragraph breaks, and punctuation accurately.",
-    "3. Properly escape newlines as \\n and double quotes inside JSON strings.",
-    "4. Output ONLY a single valid JSON object matching this exact schema with zero conversational filler:",
-    `{`,
-    `  "translatedText": "string (the COMPLETE translation in ${targetName})",`,
+    "Rules:",
+    "1. Translate EVERY sentence and paragraph completely from beginning to end. Never summarize, omit, abridge, or truncate.",
+    "2. Preserve meaning, formatting, paragraph breaks, and punctuation accurately.",
     needsTransliteration
-      ? `  "transliteration": "string (accurate romanization/pinyin/transliteration of the complete ${targetName} output using standard Latin letters)",`
-      : `  "transliteration": null,`,
+      ? `3. Fill "transliteration" with accurate Latin romanization/pinyin for the complete ${targetName} output.`
+      : '3. Set "transliteration" to an empty string "".',
     includeNote
-      ? `  "linguisticNote": "string or null (one brief 1-sentence note on nuance or register choice if helpful, otherwise null)"`
-      : `  "linguisticNote": null`,
-    `}`,
+      ? '4. Fill "linguisticNote" with one brief 1-sentence note on nuance or register choice if helpful, otherwise "".'
+      : '4. Set "linguisticNote" to an empty string "".',
   ].join("\n");
 
-  const userPrompt = `Source language: ${sourceName}\nTarget language: ${targetName}\nTone: ${tone}\n\nText to translate completely:\n"""\n${text}\n"""`;
+  const input = `Source language: ${sourceName}\nTarget language: ${targetName}\nTone: ${tone}\n\nText to translate completely:\n"""\n${text}\n"""`;
 
-  const raw = await callOpenRouter(systemPrompt, userPrompt);
+  const raw = await createInteractionWithRetry({
+    input,
+    systemInstruction,
+    responseFormat: {
+      type: "text",
+      mime_type: "application/json",
+      schema: TRANSLATE_SCHEMA,
+    },
+  });
+
   const parsed = extractJsonObject(raw);
 
   if (parsed && typeof parsed.translatedText === "string" && parsed.translatedText.trim().length > 0) {
+    const cleanTranslit =
+      needsTransliteration &&
+      typeof parsed.transliteration === "string" &&
+      parsed.transliteration.trim() &&
+      parsed.transliteration.trim().toLowerCase() !== "null"
+        ? parsed.transliteration.trim()
+        : null;
+
+    const cleanNote =
+      includeNote &&
+      typeof parsed.linguisticNote === "string" &&
+      parsed.linguisticNote.trim() &&
+      parsed.linguisticNote.trim().toLowerCase() !== "null"
+        ? parsed.linguisticNote.trim()
+        : null;
+
     return {
       translatedText: parsed.translatedText.trim(),
-      transliteration:
-        needsTransliteration && typeof parsed.transliteration === "string" && parsed.transliteration.trim()
-          ? parsed.transliteration.trim()
-          : null,
-      linguisticNote:
-        includeNote && typeof parsed.linguisticNote === "string" && parsed.linguisticNote.trim()
-          ? parsed.linguisticNote.trim()
-          : null,
+      transliteration: cleanTranslit,
+      linguisticNote: cleanNote,
     };
   }
 
@@ -409,12 +463,13 @@ async function translateSingleChunk({ text, sourceLang, targetLang, tone, includ
 
   return {
     translatedText: recoveredTranslation,
-    transliteration: recoveredTranslit && recoveredTranslit !== "null" ? recoveredTranslit : null,
-    linguisticNote: recoveredNote && recoveredNote !== "null" ? recoveredNote : null,
+    transliteration:
+      recoveredTranslit && recoveredTranslit.toLowerCase() !== "null" ? recoveredTranslit : null,
+    linguisticNote: recoveredNote && recoveredNote.toLowerCase() !== "null" ? recoveredNote : null,
   };
 }
 
-export async function translateWithOpenRouter({ text, sourceLang, targetLang, tone }) {
+export async function translateWithGemini({ text, sourceLang, targetLang, tone }) {
   if (sourceLang === targetLang) {
     return {
       translatedText: text,
@@ -470,44 +525,52 @@ async function polishSingleChunk({ text, language, preset }) {
       ? "Detect which of the 7 supported languages (zh, en, ur, ga, de, ko, ru) the text is written in, and polish it strictly in that same language. Never translate it to another language."
       : `The input text is in ${LANGUAGE_NAMES[language]} (${language}). Polish it strictly in ${LANGUAGE_NAMES[language]} without translating it.`;
 
-  const systemPrompt = [
+  const systemInstruction = [
     "You are a meticulous senior editorial copyeditor.",
     languageDirective,
     `Editing preset (${preset}): ${POLISH_INSTRUCTIONS[preset]}`,
-    "Critical Rules:",
-    "1. Polish the ENTIRE text completely from start to finish. NEVER summarize, skip sentences, or truncate.",
-    "2. Preserve line breaks and paragraph structure, and properly escape newlines as \\n in JSON.",
-    "3. Provide 2 to 5 concise, specific bullet points in English describing what changed (grammar, spelling, punctuation, clarity, or tone adjustments).",
-    "4. Output ONLY a single valid JSON object matching this exact schema without any conversational filler:",
-    `{`,
-    `  "polishedText": "string (the COMPLETE polished text in the original language)",`,
-    `  "detectedLanguage": "one of: zh | en | ur | ga | de | ko | ru",`,
-    `  "changes": ["string", "string"]`,
-    `}`,
+    "Rules:",
+    "1. Polish the ENTIRE text completely from start to finish. Never summarize, skip sentences, or truncate.",
+    "2. Preserve line breaks and paragraph structure.",
+    '3. Set "detectedLanguage" to one of: zh, en, ur, ga, de, ko, ru.',
+    "4. Provide 2 to 5 concise, specific strings in English describing what changed.",
   ].join("\n");
 
-  const userPrompt = `Preset: ${preset}\nLanguage hint: ${language}\n\nText to polish completely:\n"""\n${text}\n"""`;
+  const input = `Preset: ${preset}\nLanguage hint: ${language}\n\nText to polish completely:\n"""\n${text}\n"""`;
 
-  const raw = await callOpenRouter(systemPrompt, userPrompt);
+  const raw = await createInteractionWithRetry({
+    input,
+    systemInstruction,
+    responseFormat: {
+      type: "text",
+      mime_type: "application/json",
+      schema: POLISH_SCHEMA,
+    },
+  });
+
   const parsed = extractJsonObject(raw);
-  const validLangs = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
 
   if (parsed && typeof parsed.polishedText === "string" && parsed.polishedText.trim().length > 0) {
     const detected =
-      typeof parsed.detectedLanguage === "string" && validLangs.has(parsed.detectedLanguage)
+      typeof parsed.detectedLanguage === "string" && VALID_LANG_CODES.has(parsed.detectedLanguage)
         ? parsed.detectedLanguage
         : language === "auto"
           ? null
           : language;
 
     const changes = Array.isArray(parsed.changes)
-      ? parsed.changes.filter((item) => typeof item === "string" && item.trim().length > 0).slice(0, 6)
+      ? parsed.changes
+          .filter((item) => typeof item === "string" && item.trim().length > 0)
+          .slice(0, 6)
       : [];
 
     return {
       polishedText: parsed.polishedText.trim(),
       detectedLanguage: detected,
-      changes: changes.length > 0 ? changes : ["Refined phrasing, grammar, and punctuation per selected preset."],
+      changes:
+        changes.length > 0
+          ? changes
+          : ["Refined phrasing, grammar, and punctuation per selected preset."],
     };
   }
 
@@ -522,7 +585,7 @@ async function polishSingleChunk({ text, language, preset }) {
   };
 }
 
-export async function polishWithOpenRouter({ text, language, preset }) {
+export async function polishWithGemini({ text, language, preset }) {
   const chunks = splitIntoChunks(text, MAX_CHUNK_CHARS);
 
   if (chunks.length === 1) {
@@ -557,28 +620,32 @@ export async function polishWithOpenRouter({ text, language, preset }) {
   };
 }
 
-export async function chatWithOpenRouter({ messages, language = "auto" }) {
+export async function chatWithGemini({ messages, language = "auto" }) {
   const languageRule =
     language === "auto"
       ? "Respond naturally in the same language the user writes in."
       : `Respond naturally in ${LANGUAGE_NAMES[language]} (${language}) unless the user explicitly asks for another language.`;
 
-  const systemPrompt = [
+  const systemInstruction = [
     "You are a warm, helpful everyday conversational partner.",
     "Help with normal day-to-day conversations, quick questions, brainstorming, travel phrases, daily planning, and friendly advice.",
     languageRule,
     "Keep replies clear, natural, concise, and easy to read. Do not wrap your reply in JSON or code fences unless specifically asked for code.",
   ].join("\n");
 
-  const payload = [
-    { role: "system", content: systemPrompt },
-    ...messages.map((m) => ({
-      role: m.role,
-      content: m.content,
-    })),
-  ];
+  const input =
+    messages.length === 1
+      ? messages[0].content
+      : messages.map((m) => ({
+          type: m.role === "user" ? "user_input" : "model_output",
+          content: [{ type: "text", text: m.content }],
+        }));
 
-  const reply = await callOpenRouterMessages(payload, 0.55);
+  const reply = await createInteractionWithRetry({
+    input,
+    systemInstruction,
+  });
+
   return {
     reply: reply.trim(),
   };

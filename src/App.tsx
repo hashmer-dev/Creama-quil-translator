@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Feather,
   History,
-  KeyRound,
   Languages,
   MapPin,
   MessageCircle,
@@ -39,26 +38,7 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState<MobileNavTab>("translate");
   const [history, setHistory] = useState<HistoryItem[]>(() => loadStoredHistory());
   const [restoredItem, setRestoredItem] = useState<HistoryItem | null>(null);
-  const [apiConfigured, setApiConfigured] = useState<boolean | null>(null);
-  const [showKeyBanner, setShowKeyBanner] = useState(true);
   const [creditsOpen, setCreditsOpen] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data: { configured?: boolean }) => {
-        if (active) {
-          setApiConfigured(Boolean(data?.configured));
-        }
-      })
-      .catch(() => {
-        if (active) setApiConfigured(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     try {
@@ -354,32 +334,6 @@ export default function App() {
             </button>
           </div>
         </section>
-
-        {/* Friendly API Setup Notice if OPENROUTER_API_KEY is not yet configured */}
-        {apiConfigured === false && showKeyBanner && (
-          <div className="clay-card-latte mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border border-[#D99B52]/35 px-3.5 py-2.5 md:mb-6 md:gap-3 md:px-5 md:py-4">
-            <div className="flex min-w-0 items-start gap-3">
-              <div className="clay-pill flex h-9 w-9 shrink-0 items-center justify-center text-[#C86D51]">
-                <KeyRound className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div className="text-sm text-[#2C1A12]">
-                <p className="font-semibold">OpenRouter API key needed for live AI requests</p>
-                <p className="text-xs leading-relaxed text-[#4A2E21]">
-                  Add <code className="font-mono-tabular font-semibold">OPENROUTER_API_KEY</code> to
-                  your environment or AI Studio Secrets panel to enable live translations and text
-                  polishing.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowKeyBanner(false)}
-              className="clay-pill min-h-[40px] px-4 py-1.5 text-xs font-semibold text-[#4A2E21] whitespace-nowrap shrink-0"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
 
         {/* Mobile History Tab View (< md when mobileTab === "history") */}
         {mobileTab === "history" && (

@@ -1,4 +1,4 @@
-import { chatWithOpenRouter, OpenRouterError } from "./_openrouter.mjs";
+import { chatWithGemini, GeminiApiError } from "./_gemini.mjs";
 import { readJsonBody, sendJson } from "./_http.mjs";
 
 const VALID_LANGUAGES = new Set(["zh", "en", "ur", "ga", "de", "ko", "ru"]);
@@ -41,10 +41,10 @@ export default async function handler(req, res) {
       return;
     }
 
-    const result = await chatWithOpenRouter({ messages, language });
+    const result = await chatWithGemini({ messages, language });
     sendJson(res, 200, result);
   } catch (err) {
-    if (err instanceof OpenRouterError) {
+    if (err instanceof GeminiApiError) {
       sendJson(res, err.status, { error: err.message, code: err.code });
       return;
     }

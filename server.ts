@@ -4,11 +4,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
-  chatWithOpenRouter,
-  OpenRouterError,
-  polishWithOpenRouter,
-  translateWithOpenRouter,
-} from "./api/_openrouter.mjs";
+  chatWithGemini,
+  GeminiApiError,
+  polishWithGemini,
+  translateWithGemini,
+} from "./api/_gemini.mjs";
 import type {
   PolishPreset,
   SupportedLangCode,
@@ -39,8 +39,8 @@ async function startServer() {
 
   app.get("/api/health", (_req: Request, res: Response) => {
     const hasKey = Boolean(
-      process.env.OPENROUTER_API_KEY?.trim() &&
-        process.env.OPENROUTER_API_KEY.trim() !== "your_openrouter_api_key_here"
+      process.env.GEMINI_API_KEY?.trim() &&
+        process.env.GEMINI_API_KEY.trim() !== "MY_GEMINI_API_KEY"
     );
     res.json({ ok: true, configured: hasKey });
   });
@@ -73,10 +73,10 @@ async function startServer() {
         return;
       }
 
-      const result = await translateWithOpenRouter({ text, sourceLang, targetLang, tone });
+      const result = await translateWithGemini({ text, sourceLang, targetLang, tone });
       res.json(result);
     } catch (err) {
-      if (err instanceof OpenRouterError) {
+      if (err instanceof GeminiApiError) {
         res.status(err.status).json({ error: err.message, code: err.code });
         return;
       }
@@ -112,10 +112,10 @@ async function startServer() {
         return;
       }
 
-      const result = await polishWithOpenRouter({ text, language, preset });
+      const result = await polishWithGemini({ text, language, preset });
       res.json(result);
     } catch (err) {
-      if (err instanceof OpenRouterError) {
+      if (err instanceof GeminiApiError) {
         res.status(err.status).json({ error: err.message, code: err.code });
         return;
       }
@@ -156,10 +156,10 @@ async function startServer() {
         return;
       }
 
-      const result = await chatWithOpenRouter({ messages, language });
+      const result = await chatWithGemini({ messages, language });
       res.json(result);
     } catch (err) {
-      if (err instanceof OpenRouterError) {
+      if (err instanceof GeminiApiError) {
         res.status(err.status).json({ error: err.message, code: err.code });
         return;
       }
